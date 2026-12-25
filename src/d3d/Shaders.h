@@ -23,9 +23,12 @@ struct Inst {
 };
 
 cbuffer Globals : register(b0) {
-    float2 gViewport;   // 物理像素
-    float  gScale;      // dpi / 96
+    float2 gViewport;       // 物理像素
+    float  gScale;          // dpi / 96
     float  gPad;
+    float4 gGamma;          // DirectWrite gamma 修正系数
+    float  gGrayContrast;   // grayscaleEnhancedContrast
+    float3 gTextPad;
 };
 
 StructuredBuffer<Inst> gInst : register(t0);
@@ -100,6 +103,38 @@ float hash21(float2 p) {
     return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
 }
 
+// DirectWrite 灰度混色，取自 Microsoft Terminal 的 dwrite-hlsl（MIT）。
+// 输入前景色为预乘，返回也是预乘，gamma 修正已经算进去。
+float3 DWrite_UnpremultiplyColor(float4 color) {
+    return color.a != 0.0 ? color.rgb / color.a : color.rgb;
+}
+
+float DWrite_ApplyLightOnDarkContrastAdjustment(float gEC, float3 color) {
+    return gEC * saturate(dot(color, float3(0.30, 0.59, 0.11) * -4.0) + 3.0);
+}
+
+float DWrite_CalcColorIntensity(float3 color) {
+    return dot(color, float3(0.25, 0.5, 0.25));
+}
+
+float DWrite_EnhanceContrast(float alpha, float k) {
+    return alpha * (k + 1.0) / (alpha * k + 1.0);
+}
+
+float DWrite_ApplyAlphaCorrection(float a, float f, float4 g) {
+    return a + a * (1.0 - a) * ((g.x * f + g.y) * a + (g.z * f + g.w));
+}
+
+float4 DWrite_GrayscaleBlend(float4 gammaRatios, float grayscaleEnhancedContrast,
+                             bool isThinFont, float4 foregroundColor, float glyphAlpha) {
+    float3 fgStraight = DWrite_UnpremultiplyColor(foregroundColor);
+    float contrastBoost = isThinFont ? 0.5 : 0.0;
+    float blendEC = contrastBoost + DWrite_ApplyLightOnDarkContrastAdjustment(grayscaleEnhancedContrast, fgStraight);
+    float intensity = DWrite_CalcColorIntensity(foregroundColor.rgb);
+    float contrasted = DWrite_EnhanceContrast(glyphAlpha, blendEC);
+    return foregroundColor * DWrite_ApplyAlphaCorrection(contrasted, intensity, gammaRatios);
+}
+
 float4 PSMain(VSOut i) : SV_Target {
     // 诊断第三步：直接把实例颜色铺上去，验证 col 字段的偏移
     if (gPad > 2.5) {
@@ -156,8 +191,8 @@ float4 PSMain(VSOut i) : SV_Target {
     }
     else if (kind == 3) {
         float2 t = (p - it.rect.xy) / max(it.rect.zw, 1e-4);
-        float a = atlasTex.SampleLevel(sampPoint, lerp(it.uv.xy, it.uv.zw, t), 0);
-        outc = it.col * a;
+        float a = saturate(atlasTex.SampleLevel(sampPoint, lerp(it.uv.xy, it.uv.zw, t), 0));
+        outc = DWrite_GrayscaleBlend(gGamma, gGrayContrast, false, it.col, a);
     }
     else if (kind == 4) {
         float2 t = (p - it.rect.xy) / max(it.rect.zw, 1e-4);

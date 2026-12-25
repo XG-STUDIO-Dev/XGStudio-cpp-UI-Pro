@@ -45,6 +45,9 @@ struct GlobalsCB {
     float viewport[2];
     float scale;
     float pad;
+    float gamma[4];
+    float grayContrast;
+    float textPad[3];
 };
 
 struct PostCB {
@@ -58,20 +61,24 @@ struct PostCB {
 // 全屏三角形条带的 4 个顶点
 const D3D11_PRIMITIVE_TOPOLOGY kQuadTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
 
-// 覆盖率 → 存入图集的灰度。gamma 0.88 只补回 sRGB 下细笔画丢掉的视觉重量，
-// 再高就会把已经糊了的笔画重新顶实，抗锯齿又白做了。
-struct CoverLut {
-    uint8_t v[256];
-    CoverLut() {
-        for (int i = 0; i < 256; ++i) {
-            const float c = (float)i / 255.f;
-            const float g = std::pow(c, 0.88f);
-            const int q = (int)(g * 255.f + 0.5f);
-            v[i] = (uint8_t)(q < 0 ? 0 : (q > 255 ? 255 : q));
-        }
-    }
+// DirectWrite 的 gamma 修正系数表，取自 Windows Terminal 的 dwrite-hlsl（MIT）。
+// 数值已按 /4 缩放，后面乘 norm13/norm24 还原成着色器里的量级。
+// 这张表对应普通 UNORM 渲染目标（编码空间），浮点线性目标才用另一张。
+static constexpr float kGammaRatios[13][4]{
+    { 0.0000f / 4.f, -0.0000f / 4.f, 0.0000f / 4.f, -0.0000f / 4.f },
+    { 0.0166f / 4.f, -0.0807f / 4.f, 0.2227f / 4.f, -0.0751f / 4.f },
+    { 0.0350f / 4.f, -0.1760f / 4.f, 0.4325f / 4.f, -0.1370f / 4.f },
+    { 0.0543f / 4.f, -0.2821f / 4.f, 0.6302f / 4.f, -0.1876f / 4.f },
+    { 0.0739f / 4.f, -0.3963f / 4.f, 0.8167f / 4.f, -0.2287f / 4.f },
+    { 0.0933f / 4.f, -0.5161f / 4.f, 0.9926f / 4.f, -0.2616f / 4.f },
+    { 0.1121f / 4.f, -0.6395f / 4.f, 1.1588f / 4.f, -0.2877f / 4.f },
+    { 0.1300f / 4.f, -0.7649f / 4.f, 1.3159f / 4.f, -0.3080f / 4.f },
+    { 0.1469f / 4.f, -0.8911f / 4.f, 1.4644f / 4.f, -0.3234f / 4.f },
+    { 0.1627f / 4.f, -1.0170f / 4.f, 1.6051f / 4.f, -0.3347f / 4.f },
+    { 0.1773f / 4.f, -1.1420f / 4.f, 1.7385f / 4.f, -0.3426f / 4.f },
+    { 0.1908f / 4.f, -1.2652f / 4.f, 1.8650f / 4.f, -0.3476f / 4.f },
+    { 0.2031f / 4.f, -1.3864f / 4.f, 1.9851f / 4.f, -0.3501f / 4.f },
 };
-const CoverLut kCoverLut;
 
 bool Compile(const char* src, const char* entry, const char* target, ID3DBlob** out) {
     ComPtr<ID3DBlob> err;
@@ -143,11 +150,34 @@ bool RenderCore::CreateDevice() {
     if (SUCCEEDED(device_.As(&dxgiDev)) && dxgiDev) dxgiDev->SetMaximumFrameLatency(1);
 
     if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-                                   (IUnknown**)dwrite_.GetAddressOf())))
+        (IUnknown**)dwrite_.GetAddressOf())))
+        return false;
+    InitTextParams();
+
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic_))))
         return false;
 
-    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic_));
     return true;
+}
+
+void RenderCore::InitTextParams() {
+    float gamma = 1.8f;
+    float gec = 1.f;
+    ComPtr<IDWriteRenderingParams> rp0;
+    if (SUCCEEDED(dwrite_->CreateRenderingParams(&rp0)) && rp0) {
+        gamma = rp0->GetGamma();
+        ComPtr<IDWriteRenderingParams1> rp1;
+        if (SUCCEEDED(rp0.As(&rp1)) && rp1) gec = rp1->GetGrayscaleEnhancedContrast();
+    }
+    const int idx = (std::min)(12, (std::max)(0, (int)(gamma * 10.f + 0.5f) - 10));
+    const float norm13 = (float)(65536.0 / (255.0 * 255.0) * 4.0);
+    const float norm24 = (float)(256.0 / 255.0 * 4.0);
+    const float* r = kGammaRatios[idx];
+    textGamma_[0] = r[0] * norm13;
+    textGamma_[1] = r[1] * norm24;
+    textGamma_[2] = r[2] * norm13;
+    textGamma_[3] = r[3] * norm24;
+    textGrayContrast_ = gec;
 }
 
 bool RenderCore::CreateSwapchain(HWND hwnd, bool comp) {
@@ -426,7 +456,13 @@ void RenderCore::BindPipeline(int pxW, int pxH, const Rect& scissorPx) {
     ctx_->VSSetShader(vs_.Get(), nullptr, 0);
     ctx_->PSSetShader(ps_.Get(), nullptr, 0);
 
-    GlobalsCB g = { { (float)pxW, (float)pxH }, Scale(), debugPad_ };
+    GlobalsCB g = {};
+    g.viewport[0] = (float)pxW;
+    g.viewport[1] = (float)pxH;
+    g.scale = Scale();
+    g.pad = debugPad_;
+    memcpy(g.gamma, textGamma_, sizeof(g.gamma));
+    g.grayContrast = textGrayContrast_;
     D3D11_MAPPED_SUBRESOURCE m = {};
     if (SUCCEEDED(ctx_->Map(globals_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) {
         memcpy(m.pData, &g, sizeof(g));
@@ -649,12 +685,11 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
     }
     if (FAILED(hr) || !analysis) { ++glyphFail_; return false; }
 
+    // 实测 ALIASED_1x1 的 GetAlphaTextureBounds 恒返回空框，烘焙不出可用覆盖率，
+    // 还是用 3x1 取边界并自己求平均
     RECT b = {};
-    if (FAILED(analysis->GetAlphaTextureBounds(DWRITE_TEXTURE_CLEARTYPE_3x1, &b))) {
-        ++glyphFail_;
-        return false;
-    }
-    // 这里的宽高已经是物理像素宽，不是三倍子像素数
+    hr = analysis->GetAlphaTextureBounds(DWRITE_TEXTURE_CLEARTYPE_3x1, &b);
+    if (FAILED(hr)) { ++glyphFail_; return false; }
     const int tw = (int)(b.right - b.left);
     const int th = (int)(b.bottom - b.top);
     if (tw <= 0 || th <= 0) {
@@ -665,24 +700,14 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
         return true;
     }
 
+    // 三个子像素求平均得到灰度覆盖率，gamma 修正交给像素着色器做
     std::vector<uint8_t> buf((size_t)tw * (size_t)th * 3);
-    if (FAILED(analysis->CreateAlphaTexture(DWRITE_TEXTURE_CLEARTYPE_3x1, &b, buf.data(),
-                                            (UINT32)buf.size()))) {
-        ++glyphFail_;
-        return false;
-    }
-
-    // ClearType 的每个子像素只占 1/3 像素宽，所以合成灰度必须求平均：
-    // 覆盖率守恒，边缘像素才不会跳成全黑。
-    // 之前取最大值，等于把每个有墨的像素直接拉满，抗锯齿全被吃掉——
-    // 观感就是"字是硬边贴上去的"，斜笔画和小字号尤其明显。
-    // 平均之后再补一点点 gamma：sRGB 空间里的 1/3 覆盖读起来比线性亮度淡，
-    // 不补的话细笔画（宋体的横、小字号的撇）会显得虚。
+    hr = analysis->CreateAlphaTexture(DWRITE_TEXTURE_CLEARTYPE_3x1, &b, buf.data(), (UINT32)buf.size());
+    if (FAILED(hr)) { ++glyphFail_; return false; }
     std::vector<uint8_t> gray((size_t)tw * (size_t)th);
     for (size_t i = 0; i < gray.size(); ++i) {
         const size_t o = i * 3;
-        const int avg = (buf[o] + buf[o + 1] + buf[o + 2] + 1) / 3;
-        gray[i] = kCoverLut.v[avg];
+        gray[i] = (uint8_t)((buf[o] + buf[o + 1] + buf[o + 2] + 1) / 3);
     }
 
     int ax = 0, ay = 0;
@@ -1119,34 +1144,49 @@ bool RenderCore::SaveTexturePng(ID3D11Texture2D* tex, const wchar_t* path) {
     D3D11_MAPPED_SUBRESOURCE m = {};
     if (FAILED(ctx_->Map(stage.Get(), 0, D3D11_MAP_READ, 0, &m))) return false;
 
-    bool ok = false;
+    auto fail = [&]() -> bool {
+        ctx_->Unmap(stage.Get(), 0);
+        return false;
+        };
+
     ComPtr<IWICStream> stream;
-    if (SUCCEEDED(wic_->CreateStream(&stream)) &&
-        SUCCEEDED(stream->InitializeFromFilename(path, GENERIC_WRITE))) {
-        ComPtr<IWICBitmapEncoder> enc;
-        if (SUCCEEDED(wic_->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc)) &&
-            SUCCEEDED(enc->Initialize(stream.Get(), WICBitmapEncoderNoCache))) {
-            ComPtr<IWICBitmapFrameEncode> frame;
-            ComPtr<IPropertyBag2> bag;
-            if (SUCCEEDED(enc->CreateNewFrame(&frame, &bag))) {
-                frame->Initialize(bag.Get());
-                frame->SetSize(sd.Width, sd.Height);
-                WICPixelFormatGUID fmt = GUID_WICPixelFormat32bppBGRA;
-                frame->SetPixelFormat(&fmt);
-                std::vector<BYTE> row((size_t)sd.Width * 4);
-                for (UINT y = 0; y < sd.Height; ++y) {
-                    memcpy(row.data(), (const BYTE*)m.pData + (size_t)y * m.RowPitch, row.size());
-                    frame->WritePixels(1, (UINT)row.size(), (UINT)row.size(), row.data());
-                }
-                frame->Commit();
-            }
-            enc->Commit();
-        }
-        stream->Commit(STGC_DEFAULT);
-        ok = true;
+    if (FAILED(wic_->CreateStream(&stream)) ||
+        FAILED(stream->InitializeFromFilename(path, GENERIC_WRITE)))
+        return fail();
+
+    ComPtr<IWICBitmapEncoder> enc;
+    if (FAILED(wic_->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc)) ||
+        FAILED(enc->Initialize(stream.Get(), WICBitmapEncoderNoCache)))
+        return fail();
+
+    ComPtr<IWICBitmapFrameEncode> frame;
+    ComPtr<IPropertyBag2> bag;
+    if (FAILED(enc->CreateNewFrame(&frame, &bag)))
+        return fail();
+
+    if (FAILED(frame->Initialize(bag.Get())) ||
+        FAILED(frame->SetSize(sd.Width, sd.Height)))
+        return fail();
+
+    WICPixelFormatGUID fmt = GUID_WICPixelFormat32bppBGRA;
+    if (FAILED(frame->SetPixelFormat(&fmt)))
+        return fail();
+
+    std::vector<BYTE> row((size_t)sd.Width * 4);
+    for (UINT y = 0; y < sd.Height; ++y) {
+        memcpy(row.data(), (const BYTE*)m.pData + (size_t)y * m.RowPitch, row.size());
+        if (FAILED(frame->WritePixels(1, (UINT)row.size(), (UINT)row.size(), row.data())))
+            return fail();
     }
+
+    if (FAILED(frame->Commit()) || FAILED(enc->Commit()))
+        return fail();
+
+    if (FAILED(stream->Commit(STGC_DEFAULT)))
+        return fail();
+
     ctx_->Unmap(stage.Get(), 0);
-    return ok;
+    return true;
 }
 
 bool RenderCore::SaveScenePng(const wchar_t* path) { return SaveTexturePng(scene_.Get(), path); }

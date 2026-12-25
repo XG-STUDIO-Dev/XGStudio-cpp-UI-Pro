@@ -169,6 +169,10 @@ private:
     // 字形图集的 shelf 分配
     bool AllocGlyphSlot(int w, int h, int* outX, int* outY);
     bool UploadGlyph(int x, int y, int w, int h, const uint8_t* r8);
+    // 从系统渲染参数取 gamma 修正系数与灰度对比度
+    void InitTextParams();
+    float textGamma_[4] = { 0.f, 0.f, 0.f, 0.f };
+    float textGrayContrast_ = 0.f;
 
     // 位图图集的 shelf 分配
     bool AllocImageSlot(int w, int h, int* outX, int* outY);
