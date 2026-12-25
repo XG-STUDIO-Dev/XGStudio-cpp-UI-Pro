@@ -1,12 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 命令执行：把 DrawList 翻译成实例。每个命令一个（文字是每个字形一个），
-// 变换和裁剪都进实例字段，不再有逐命令的状态切换。
-//
-// 脏区不在这里剔除——直接把 DIP 脏区交给 D3D 的 scissor，
-// 一个实例 160 字节，全量提交比逐条算包围盒便宜得多，也不会像原来那样
-// 因为"变换后的坐标"算错而漏画。
 
 #include "xgui/Renderer.h"
 
@@ -464,24 +457,24 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
         case Op::Underline: {
             const float w = k.f[5] > 0.f ? k.f[5] : 1.f;
             const float rad = k.f[4];
+            // 两端按圆角内缩，免得这条直角线压到外框的圆角上露出来一截
             const float inset = (std::min)(rad * 0.5f, 1.f);
-            float x0 = std::round((k.f[0] + inset) * sc);
-            float x1 = std::round((k.f[0] + k.f[2] - inset) * sc);
-            const bool oddPx = std::fmod(std::round(sc), 2.f) > 0.5f;
-            const float edge = SnapEdge(k.f[1] + k.f[3], sc, oddPx) * sc + 0.5f * sc;
-            float y1 = std::round(edge);
-            float y0 = std::round(edge - w * sc);
-            if (x1 - x0 < 1.f || y1 - y0 < 1.f) break;
-            // 按设备像素取整后转回内容坐标：这条线要和外侧 1px 边框严丝合缝
-            XF inv;
-            if (!cur.Invert(&inv)) break;
-            const Point a = inv.Apply(x0 / sc, y0 / sc);
-            const Point b = inv.Apply(x1 / sc, y1 / sc);
+
+            // 底边这一道不吸整像素了。主体（SDF 圆角矩形描边）是按屏幕位置连续
+            // 算出来的，这条线一旦自己对齐到设备像素，滚动停在非整数位置时就会
+            // 相对主体跳一个像素——看起来是线从按钮下面浮出来，一屏按钮飘出一串
+            // 悬着的深线。直接按内容坐标发一个 w 高的圆角矩形，跟外框走同一套
+            // 抗锯齿，滚到哪儿都严丝合缝。
+            const float x = k.f[0] + inset;
+            const float width = k.f[2] - inset * 2.f;
+            if (width < 1.f || w <= 0.f) break;
+
             Inst it;
-            it.rect[0] = a.x;
-            it.rect[1] = a.y;
-            it.rect[2] = b.x - a.x;
-            it.rect[3] = b.y - a.y;
+            it.rect[0] = x;
+            it.rect[1] = k.f[1] + k.f[3] - w;
+            it.rect[2] = width;
+            it.rect[3] = w;
+            it.prm[0] = (std::min)(inset, w * 0.5f);
             it.prm[2] = 1.f;
             it.prm[3] = (float)kBoxFill;
             Premultiply(k.color, it.col);

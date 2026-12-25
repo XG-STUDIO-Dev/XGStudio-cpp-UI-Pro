@@ -62,6 +62,7 @@ void Card(Renderer& r, DrawList& dl, const Rect& rc, uint32_t shadow, const std:
 } // namespace
 
 int wmain() {
+    setvbuf(stdout, nullptr, _IONBF, 0);   // 崩溃时也要看到已经打出来的行
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     Renderer r;
@@ -198,9 +199,9 @@ int wmain() {
     }
     if (easeBad) ok = false;
 
-    // 脏区剔除必须按"变换后"的坐标算：滚动容器会把内容整体往上推，
-    // 命令里存的还是内容坐标（上千像素），拿它直接和窗口比就会把整段剔掉。
-    // 这里一条平移后在视口内、一条始终在视口外，前者必须留、后者必须剔。
+    // 脏区不再走 CPU 端包围盒剔除：实例 160 字节，全量提交比逐条算变换后的
+    // 包围盒便宜，可见性交给 D3D 的 scissor。这里只验证"平移后的命令照样提交"，
+    // 不会像旧实现那样拿内容坐标去和窗口比、把整段误剔掉。
     {
         DrawList t;
         t.PushTranslate(0.f, -600.f);
@@ -209,15 +210,16 @@ int wmain() {
         t.FillRect(Rect(10.f, 3000.f, 200.f, 100.f), kAccent);   // 真在窗口外
         r.ResetFrameStats();
         r.Draw(t, client);
-        const bool cullOk = r.GetStats().cmdsSkipped == 1;
-        wprintf(L"cull after translate: skipped=%u (want 1) %s\n", r.GetStats().cmdsSkipped,
-                cullOk ? L"ok" : L"BAD");
+        const bool cullOk = r.GetStats().cmdsSkipped == 0 && r.GetStats().drawCalls == 2;
+        wprintf(L"translate keeps cmds: skipped=%u draws=%u (want 0/2) %s\n",
+                r.GetStats().cmdsSkipped, r.GetStats().drawCalls, cullOk ? L"ok" : L"BAD");
         if (!cullOk) ok = false;
     }
 
     wprintf(L"png=%d first=%.2fms(warm bakes=%u) full=%.3fms dirty=%.3fms hr=0x%08lX cmds=%u\n",
             ok ? 1 : 0, firstMs, bakes, fullMs, dirtyMs,
             (unsigned long)r.GetStats().lastHr, r.GetStats().drawCalls);
-    CoUninitialize();
+    // 注意：这里不调 CoUninitialize。渲染器持有的 D3D / DWrite / WIC 对象
+    // 在进程退出前才释放，COM 先反初始化会让释放路径踩到已拆的公寓。
     return ok ? 0 : 2;
 }

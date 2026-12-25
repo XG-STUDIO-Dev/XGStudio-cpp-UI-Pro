@@ -1,9 +1,6 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
 //
-// 渲染器的外壳：设备生命周期、窗口/离屏模式、帧调度、读回。
-// 绘制本身在 src/d3d/RenderCore，这里只负责把命令流喂过去。
-
 #include "xgui/Renderer.h"
 
 #include "d3d/RenderCore.h"
@@ -24,7 +21,6 @@ namespace xgui {
 
 namespace {
 
-// 初始化阶段的失败原因必须能查：直接落盘，不进 GUI
 void XLog(const wchar_t* fmt, ...) {
     wchar_t buf[512];
     va_list ap;
@@ -45,12 +41,19 @@ UINT Renderer::BackBufferCount() const { return core_ ? core_->BackBufferCount()
 
 bool Renderer::CreateDevices() {
     HRESULT hr = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-                                     (IUnknown**)dwrite_.GetAddressOf());
+        (IUnknown**)dwrite_.GetAddressOf());
     if (FAILED(hr)) {
         XLog(L"dwrite hr=0x%08lX", (unsigned long)hr);
         return false;
     }
-    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic_));
+
+    hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&wic_));
+    if (FAILED(hr)) {
+        XLog(L"wic hr=0x%08lX", (unsigned long)hr);
+        return false;
+    }
+
     return true;
 }
 

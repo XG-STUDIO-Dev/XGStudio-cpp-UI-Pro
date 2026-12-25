@@ -23,6 +23,7 @@
 using namespace xgui;
 
 int wmain() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     Renderer r;
@@ -126,6 +127,7 @@ int wmain() {
     wprintf(L"end   live=%d first=%d last=%d max=%.0f\n", page.LiveCount(), page.FirstVisible(),
             page.LastVisible(), page.MaxOffset());
 
-    CoUninitialize();
+    // 不调 CoUninitialize：渲染器持有的 D3D/DWrite/WIC 对象在进程退出前才释放，
+    // COM 先反初始化会让释放路径踩到已拆的公寓。
     return ok ? 0 : 2;
 }

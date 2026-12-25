@@ -3773,7 +3773,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
             {
                 wchar_t sb[16] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SCROLL", sb, 16) > 0) {
-                    const float y = (float)_wtoi(sb);
+                    // 允许小数：平滑滚动的常态就是停在非整数位置，那种位置才暴露
+                    // 线条自己吸整像素、主体却连续渲染造成的错位。
+                    const float y = (float)_wtof(sb);
                     if (g.scrollMax > 0.f) {
                         // 截图不跑主循环，平滑追帧不会发生：直接落到目标位置
                         ScrollTo(Clampf(y, 0.f, g.scrollMax));

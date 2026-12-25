@@ -67,6 +67,10 @@ void Paint(const Rect& dirty) {
 struct DiffResult {
     size_t pixels = 0;
     int l = 1 << 30, t = 1 << 30, r = -1, b = -1;
+    // 头几个差异点的样本，方便直接看出是哪类内容对不上
+    int ns = 0;
+    int sx[6] = {}, sy[6] = {};
+    uint8_t va[6][4] = {}, vb[6][4] = {};
 };
 
 DiffResult Compare(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, int w, int h) {
@@ -78,6 +82,15 @@ DiffResult Compare(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b,
         for (int x = 0; x < w; ++x) {
             if (pa[x * 4] != pb[x * 4] || pa[x * 4 + 1] != pb[x * 4 + 1] ||
                 pa[x * 4 + 2] != pb[x * 4 + 2] || pa[x * 4 + 3] != pb[x * 4 + 3]) {
+                if (d.ns < 6) {
+                    d.sx[d.ns] = x;
+                    d.sy[d.ns] = y;
+                    for (int c = 0; c < 4; ++c) {
+                        d.va[d.ns][c] = pa[x * 4 + c];
+                        d.vb[d.ns][c] = pb[x * 4 + c];
+                    }
+                    ++d.ns;
+                }
                 ++d.pixels;
                 d.l = (std::min)(d.l, x);
                 d.r = (std::max)(d.r, x);
@@ -92,6 +105,7 @@ DiffResult Compare(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b,
 } // namespace
 
 int main(int argc, char** argv) {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const float dpi = argc > 1 ? (float)atof(argv[1]) : 96.f;
     const float kScale = dpi / 96.f;
     const int W = (int)(1084 * kScale), H = (int)(760 * kScale);
@@ -171,6 +185,11 @@ int main(int argc, char** argv) {
             worst = (std::max)(worst, d.pixels);
             std::printf("FAIL  frame %2d  diff=%zu px  bbox=(%d,%d)-(%d,%d)\n", f, d.pixels, d.l, d.t,
                         d.r, d.b);
+            for (int n = 0; n < d.ns; ++n) {
+                std::printf("      sample (%d,%d) inc=%d,%d,%d,%d ref=%d,%d,%d,%d\n", d.sx[n],
+                            d.sy[n], d.va[n][0], d.va[n][1], d.va[n][2], d.va[n][3], d.vb[n][0],
+                            d.vb[n][1], d.vb[n][2], d.vb[n][3]);
+            }
             if (badFrames <= 2) s.r.SavePng(L"damage-bad.png");
         }
     }
