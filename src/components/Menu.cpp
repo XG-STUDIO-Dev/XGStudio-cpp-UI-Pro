@@ -73,6 +73,18 @@ void Menu::SetText(size_t i, std::wstring text) {
     if (i < items_.size()) items_[i].text = std::move(text);
 }
 
+void Menu::SetListboxMode() {
+    listboxMode_ = true;
+    A11y().role = "listbox";
+}
+
+void Menu::PrepareOpen() {
+    hot_ = -1;
+    pressed_ = -1;
+    keyNav_ = false;
+    scrollY_ = 0.f;
+}
+
 void Menu::OnStyleChanged() {
     const StyleSnapshot& s = Style();
     cardBg_ = s.ColorOf("popup.bg", Color::Hex(0xFFFFFFFF));
@@ -96,9 +108,28 @@ void Menu::OnStyleChanged() {
     spec_.size = s.Number("menu.font.size", 14.f);
     shortcutSpec_ = spec_;
     shortcutSpec_.size = s.Number("menu.shortcut.size", 12.f);
+
+    if (listboxMode_) {
+        cardBg_ = s.ColorOf("listbox.bg", cardBg_);
+        cardStroke_ = Color::Transparent();
+        itemHover_ = s.ColorOf("listbox.item.hover", Color::Hex(0xFFF5F5F5));
+        itemPressed_ = s.ColorOf("listbox.item.pressed", Color::Hex(0xFFE0E0E0));
+        focusStroke_ = s.ColorOf("listbox.focus.fg", Color::Hex(0xFF000000));
+        radius_ = s.Number("listbox.radius", 4.f);
+        padV_ = padH_ = s.Number("listbox.pad", 4.f);
+        rowH_ = s.Number("listbox.item.height", 32.f);
+        rowGap_ = s.Number("listbox.item.gap", 2.f);
+        rowPadX_ = s.Number("listbox.item.padX", 8.f);
+        iconSize_ = s.Number("listbox.icon.size", 16.f);
+        // Fluent shadow16：0 0 2px 12% + 0 8px 16px 14%
+        shadowSpread_ = 16.f;
+        shadowAlpha_ = 0.14f;
+        shadowOffset_ = 8.f;
+    }
 }
 
 bool Menu::HasIconColumn() const {
+    if (listboxMode_) return true;
     if (!checkGlyph_) {
         for (const Item& it : items_) {
             if (!it.separator && it.glyph) return true;
@@ -115,14 +146,14 @@ bool Menu::HasIconColumn() const {
 Size Menu::MeasurePopup(Renderer* r, const Rect& client) {
     float contentW = 0.f;
     float h = padV_ * 2.f;
-    const float iconCol = HasIconColumn() ? iconSize_ + gap_ : 0.f;
+    const float iconCol = HasIconColumn() ? (listboxMode_ ? iconSize_ : iconSize_ + gap_) : 0.f;
     for (size_t i = 0; i < items_.size(); ++i) {
         const Item& it = items_[i];
         if (it.separator) {
             h += sepH_;
             continue;
         }
-        h += rowH_;
+        h += rowH_ + GapAfter(i);
         float w = rowPadX_ * 2.f + iconCol;
         if (r && !it.text.empty()) {
             uint32_t handle = r->AddText(it.text, spec_, 1e6f);
@@ -138,40 +169,54 @@ Size Menu::MeasurePopup(Renderer* r, const Rect& client) {
     }
     contentW = (std::max)(contentW, minW_);
     contentH_ = h;
-    // 勾选列：勾和图标共用一个 16px 槽位，所以上面已经算过 iconSize_
     float wantW = (std::min)(contentW, client.w - 16.f);
-    // 视口高度：条目多时封顶，剩下的靠滚动（maxH_ 由调用方给，比如 ComboBox 限 8 行）
+    // 视口高度：条目多时封顶，剩下的靠滚动
     float cap = (maxH_ > 0.f) ? maxH_ : (client.h - 16.f);
-    float wantH = (std::min)(h, (std::min)(cap, client.h - 16.f));
-
-    // 覆盖式下拉：把当前选中那一行顶到锚点控件的位置上（而不是永远第一行）
-    if (coverRow_ >= 0) {
-        float rowOffset = padV_;
-        for (int k = 0; k < coverRow_ && k < (int)items_.size(); ++k)
-            rowOffset += items_[(size_t)k].separator ? sepH_ : rowH_;
-        SetAnchorBiasY(-rowOffset);
+    if (listboxMode_ && maxH_ <= 0.f) {
+        // Fluent Combobox：maxHeight 80vh，并且按上下哪边空就限到哪边的可用高度，
+        // 免得列表高过视口后被夹回锚点上把控件盖住
+        cap = client.h * 0.8f;
+        const float below = client.B() - 8.f - (anchor_.B() + gap_);
+        const float above = anchor_.y - (client.y + 8.f) - gap_;
+        const float room = (h > below && above > below) ? above : below;
+        cap = (std::min)(cap, (std::max)(room, rowH_ * 3.f + padV_ * 2.f));
     }
+    float wantH = (std::min)(h, (std::min)(cap, client.h - 16.f));
     scrollY_ = Clampf(scrollY_, 0.f, (std::max)(0.f, contentH_ - wantH));
     return Size{ wantW, wantH };
 }
 
 void Menu::Arrange(const Rect& r) {
     Popup::Arrange(r);
-    // 列表被窗口边界挤偏之后，靠滚动补偿把"选中那一行"重新对回锚点控件。
-    // 只在 MeasurePopup 里对齐是不够的，那时候还不知道最终摆在哪。
-    if (coverRow_ < 0 || rect_.Empty()) return;
-    float rowOffset = padV_;
-    for (int k = 0; k < coverRow_ && k < (int)items_.size(); ++k)
-        rowOffset += items_[(size_t)k].separator ? sepH_ : rowH_;
-    float want = rect_.y + padV_ + rowOffset - Anchor().y;
-    float maxScroll = (std::max)(0.f, contentH_ - rect_.h);
-    scrollY_ = Clampf(want, 0.f, maxScroll);
+    if (listboxMode_) EnsureActiveVisible();
+}
+
+float Menu::GapAfter(size_t i) const {
+    if (rowGap_ <= 0.f || i + 1 >= items_.size()) return 0.f;
+    if (items_[i].separator || items_[i + 1].separator) return 0.f;
+    return rowGap_;
+}
+
+float Menu::ContentTop(size_t i) const {
+    float y = 0.f;
+    for (size_t k = 0; k < i && k < items_.size(); ++k)
+        y += (items_[k].separator ? sepH_ : rowH_) + GapAfter(k);
+    return y;
+}
+
+void Menu::EnsureActiveVisible() {
+    if (active_ < 0 || active_ >= (int)items_.size() || rect_.h <= 0.f) return;
+    const float viewH = (std::max)(0.f, rect_.h - padV_ * 2.f);
+    const float maxScroll = (std::max)(0.f, contentH_ - rect_.h);
+    const float top = ContentTop((size_t)active_);
+    const float bot = top + rowH_;
+    if (top < scrollY_) scrollY_ = top;
+    else if (bot > scrollY_ + viewH) scrollY_ = bot - viewH;
+    scrollY_ = Clampf(scrollY_, 0.f, maxScroll);
 }
 
 float Menu::RowTop(size_t i) const {
-    float y = rect_.y + padV_ - scrollY_;
-    for (size_t k = 0; k < i; ++k) y += items_[k].separator ? sepH_ : rowH_;
-    return y;
+    return rect_.y + padV_ - scrollY_ + ContentTop(i);
 }
 
 int Menu::IndexAt(const Point& p) const {
@@ -180,7 +225,7 @@ int Menu::IndexAt(const Point& p) const {
     for (size_t i = 0; i < items_.size(); ++i) {
         float h = items_[i].separator ? sepH_ : rowH_;
         if (p.y >= y && p.y < y + h) return items_[i].separator ? -1 : (int)i;
-        y += h;
+        y += h + GapAfter(i);
     }
     return -1;
 }
@@ -211,8 +256,14 @@ void Menu::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
         }
 
         Rect row(rect_.x + padH_, top, rect_.w - padH_ * 2.f, rowH_);
-        bool hot = (int)i == hot_ || (int)i == active_;
-        if (hot && it.enabled) {
+        const bool listMode = listboxMode_;
+        if (listMode) {
+            // Fluent Listbox：选中项不铺底色，悬停/按下才铺，键盘高亮画焦点环
+            if (it.enabled && (int)i == pressed_) dl.FillRound(row, radius_, itemPressed_);
+            else if (it.enabled && (int)i == hot_) dl.FillRound(row, radius_, itemHover_);
+            if (it.enabled && keyNav_ && (int)i == active_)
+                dl.StrokeRound(row.Inflate(1.f), radius_ + 1.f, 2.f, focusStroke_);
+        } else if (((int)i == hot_ || (int)i == active_) && it.enabled) {
             // 菜单是浮层，整张菜单的悬停淡入跟着 HoverT 走；
             // 项与项之间还是立刻跟手，换项要跟得上指针
             const float hovT = HoverT() > 0.01f ? HoverT() : 1.f;
@@ -222,19 +273,23 @@ void Menu::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
 
         float x = row.x + rowPadX_;
         // 槽位：勾选优先，没有勾再放图标；整张菜单都没有这类内容时不占位
-        const float iconCol = HasIconColumn() ? iconSize_ + gap_ : 0.f;
+        const float iconCol = HasIconColumn() ? (listMode ? iconSize_ : iconSize_ + gap_) : 0.f;
+        // Listbox 的勾选图标带 -2 左移，文字从行内 x=24 起
+        const float iconX = (listMode && iconCol > 0.f) ? x - 2.f : x;
         if (it.checked && checkGlyph_) {
             TextSpec cs = iconSpec;
-            cs.size = iconSize_ - 2.f;
+            cs.size = listMode ? iconSize_ : iconSize_ - 2.f;
+            if (listMode) cs.align = 1;
             std::wstring ch(1, (wchar_t)checkGlyph_);
             uint32_t gh = renderer.AddText(ch, cs, cs.size);
             Rect gb = renderer.TextBounds(gh);
-            dl.Text(gh, Rect(x, detail::CenterY(row, gb.h), iconSize_, gb.h), accent_);
+            Color cc = listMode ? (it.enabled ? itemFg_ : itemFgDisabled_) : accent_;
+            dl.Text(gh, Rect(iconX, detail::CenterY(row, gb.h), iconSize_, gb.h), cc);
         } else if (it.glyph) {
             std::wstring ch(1, (wchar_t)it.glyph);
             uint32_t gh = renderer.AddText(ch, iconSpec, iconSpec.size);
             Rect gb = renderer.TextBounds(gh);
-            dl.Text(gh, Rect(x, detail::CenterY(row, gb.h), iconSize_, gb.h),
+            dl.Text(gh, Rect(iconX, detail::CenterY(row, gb.h), iconSize_, gb.h),
                     it.enabled ? itemFg_ : itemFgDisabled_);
         }
         x += iconCol;
@@ -254,14 +309,16 @@ void Menu::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     }
     dl.PopClip();
 
-    // 滚动条放左侧：下拉的右边缘要和控件对齐，右边没地方放；左侧本来就有勾选列
+    // 滚动条：菜单放左侧（右上要和按钮对齐，左边本来就有图标列）；
+    // Fluent Listbox 放右侧
     if (contentH_ > rect_.h + 0.5f) {
         const float trackH = rect_.h - 8.f;
         float thumbH = (std::max)(24.f, trackH * (rect_.h / contentH_));
         float maxScroll = contentH_ - rect_.h;
         float t = maxScroll > 0.f ? (scrollY_ / maxScroll) : 0.f;
         float thumbY = rect_.y + 4.f + (trackH - thumbH) * t;
-        dl.FillRound(Rect(rect_.x + 3.f, thumbY, 3.f, thumbH), 1.5f, Color::Black(0.28f));
+        const float sx = listboxMode_ ? (rect_.R() - 7.f) : (rect_.x + 3.f);
+        dl.FillRound(Rect(sx, thumbY, 3.f, thumbH), 1.5f, Color::Black(0.28f));
     }
 }
 
@@ -269,7 +326,7 @@ bool Menu::OnWheel(const Point& p, float delta) {
     (void)p;
     if (contentH_ <= rect_.h + 0.5f) return false;
     float maxScroll = contentH_ - rect_.h;
-    scrollY_ -= delta * rowH_ * 2.f;
+    scrollY_ -= delta * (rowH_ + rowGap_) * 2.f;
     if (scrollY_ < 0.f) scrollY_ = 0.f;
     if (scrollY_ > maxScroll) scrollY_ = maxScroll;
     Invalidate();
@@ -278,18 +335,26 @@ bool Menu::OnWheel(const Point& p, float delta) {
 
 void Menu::OnPointerDown(const Point& p) {
     pressed_ = IndexAt(p);
+    if (listboxMode_ && pressed_ >= 0) {
+        active_ = pressed_;
+        keyNav_ = false;
+    }
+    Invalidate();
 }
 
 void Menu::OnPointerUp(const Point& p) {
     int idx = IndexAt(p);
-    if (idx >= 0 && idx == pressed_) Activate(idx);
+    int down = pressed_;
     pressed_ = -1;
+    Invalidate();
+    if (idx >= 0 && idx == down) Activate(idx);
 }
 
 void Menu::OnPointerMove(const Point& p) {
     int idx = IndexAt(p);
     if (idx != hot_) {
         hot_ = idx;
+        if (listboxMode_ && idx >= 0) active_ = idx;
         Invalidate();
     }
 }
@@ -308,11 +373,14 @@ bool Menu::PopupKey(int vk) {
     if (vk == 0x26 || vk == 0x28) {
         int dir = vk == 0x26 ? -1 : 1;
         int n = (int)items_.size();
-        int cur = active_;
+        int cur = active_ < 0 ? (dir > 0 ? -1 : 0) : active_;
         for (int step = 1; step <= n; ++step) {
             int cand = (cur + dir * step + n * 2) % n;
             if (!items_[cand].separator && items_[cand].enabled) {
                 active_ = cand;
+                hot_ = -1;
+                keyNav_ = true;
+                EnsureActiveVisible();
                 Invalidate();
                 return true;
             }

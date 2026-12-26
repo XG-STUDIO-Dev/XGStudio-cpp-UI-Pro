@@ -41,8 +41,11 @@ public:
     void SetActiveItem(int i) { active_ = i; }
     // 勾选用的码位（图标字体因平台而异，由调用方喂）
     void SetCheckGlyph(uint32_t cp) { checkGlyph_ = cp; }
-    // 覆盖式下拉（ComboBox 用）：让第 idx 行正好压在锚点控件上
-    void SetCoverRow(int idx) { coverRow_ = idx; }
+    // 列表式浮层（ComboBox 的 Listbox）：圆角 4、无描边、行距 2、选中项不铺底色、
+    // 勾选列常驻，键盘高亮改画焦点环
+    void SetListboxMode();
+    // 每次打开前清掉上一轮的悬停/按压/键盘态
+    void PrepareOpen();
 
     Size Measure(const Size& available, Renderer* renderer) override {
         (void)available; (void)renderer;
@@ -72,14 +75,18 @@ private:
 
     int IndexAt(const Point& p) const;
     bool HasIconColumn() const;
+    float GapAfter(size_t i) const;
+    float ContentTop(size_t i) const;
     float RowTop(size_t i) const;
+    void EnsureActiveVisible();
     void Activate(int idx);
 
     std::vector<Item> items_;
     int hot_ = -1;
     int pressed_ = -1;
     int active_ = -1;
-    int coverRow_ = -1;
+    bool listboxMode_ = false;
+    bool keyNav_ = false;
     float minW_ = 0.f;
     uint32_t checkGlyph_ = 0;
     // 滚动：内容比视口高时才有意义，滚轮改 scrollY_
@@ -87,9 +94,10 @@ private:
     float contentH_ = 0.f;
 
     // 样式
-    Color cardBg_, cardStroke_, itemFg_, itemFgDisabled_, itemHover_, accent_, dangerFg_, sepColor_;
+    Color cardBg_, cardStroke_, itemFg_, itemFgDisabled_, itemHover_, itemPressed_, focusStroke_,
+        accent_, dangerFg_, sepColor_;
     float radius_ = 8.f, padV_ = 4.f, padH_ = 4.f, rowH_ = 32.f, rowPadX_ = 12.f;
-    float iconSize_ = 16.f, gap_ = 10.f, shortcutGap_ = 24.f, sepH_ = 9.f;
+    float rowGap_ = 0.f, iconSize_ = 16.f, gap_ = 10.f, shortcutGap_ = 24.f, sepH_ = 9.f;
     TextSpec spec_, shortcutSpec_;
 
     std::function<void(size_t)> onPick_;

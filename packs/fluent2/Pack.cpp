@@ -417,23 +417,40 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("menu.font.size", 14.0, P);
     theme.SetNumber("menu.shortcut.size", 12.0, P);
 
-    // 下拉框
+    // 下拉框（Fluent Dropdown outline 规格）
     theme.SetColor("combo.bg", Color::Hex(0xFFFFFFFF), P);
-    theme.SetColor("combo.bg.hover", Color::Hex(0xFFF9F9F9), P);
-    theme.SetColor("combo.bg.pressed", Color::Hex(0xFFF3F3F3), P);
-    theme.SetColor("combo.bg.disabled", Color::Hex(0xFFF5F5F5), P);
+    theme.SetColor("combo.bg.disabled", Color::Hex(0x00000000), P);
     theme.SetColor("combo.fg", Color::Hex(0xFF1B1B1B), P);
-    theme.SetColor("combo.fg.placeholder", Color::Hex(0xFF8A8A8A), P);
-    theme.SetColor("combo.stroke", Color::Hex(0xFFD6D6D6), P);
-    theme.SetColor("combo.stroke.hover", Color::Hex(0xFFB4B4B4), P);
-    theme.SetColor("combo.focusRing", Color::Hex(0xFF1B1B1B), P);
+    theme.SetColor("combo.fg.placeholder", Color::Hex(0xFF707070), P);
+    theme.SetColor("combo.fg.disabled", Color::Hex(0xFFBDBDBD), P);
+    theme.SetColor("combo.chevron", Color::Hex(0xFF616161), P);
+    theme.SetColor("combo.stroke", Color::Hex(0xFFD1D1D1), P);
+    theme.SetColor("combo.stroke.hover", Color::Hex(0xFFC7C7C7), P);
+    theme.SetColor("combo.stroke.pressed", Color::Hex(0xFFB3B3B3), P);
+    theme.SetColor("combo.stroke.bottom", Color::Hex(0xFF616161), P);
+    theme.SetColor("combo.stroke.bottom.hover", Color::Hex(0xFF575757), P);
+    theme.SetColor("combo.stroke.bottom.pressed", Color::Hex(0xFF4D4D4D), P);
+    theme.SetColor("combo.stroke.disabled", Color::Hex(0xFFE0E0E0), P);
+    theme.SetColor("combo.focusStroke", Color::Hex(0xFF0F6CBD), P);
     theme.SetNumber("combo.radius", 4.0, P);
     theme.SetNumber("combo.paddingH", 12.0, P);
+    theme.SetNumber("combo.paddingR", 10.0, P);
     theme.SetNumber("combo.minHeight", 32.0, P);
-    theme.SetNumber("combo.chevron.size", 12.0, P);
-    theme.SetNumber("combo.gap", 8.0, P);
+    theme.SetNumber("combo.chevron.size", 20.0, P);
+    theme.SetNumber("combo.gap", 2.0, P);
     theme.SetNumber("combo.font.size", 14.0, P);
     theme.SetNumber("combo.font.line", 20.0, P);
+
+    // 列表式下拉（Fluent Listbox / Combobox 的浮层）
+    theme.SetColor("listbox.item.hover", Color::Hex(0xFFF5F5F5), P);
+    theme.SetColor("listbox.item.pressed", Color::Hex(0xFFE0E0E0), P);
+    theme.SetColor("listbox.focus.fg", Color::Hex(0xFF000000), P);
+    theme.SetNumber("listbox.radius", 4.0, P);
+    theme.SetNumber("listbox.pad", 4.0, P);
+    theme.SetNumber("listbox.item.height", 32.0, P);
+    theme.SetNumber("listbox.item.gap", 2.0, P);
+    theme.SetNumber("listbox.item.padX", 8.0, P);
+    theme.SetNumber("listbox.icon.size", 16.0, P);
     // 消息条
     theme.SetColor("bar.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("bar.fg.sub", Color::Hex(0xFF4A4A4A), P);
@@ -482,8 +499,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("dialog.title.size", 18.0, P);
     theme.SetNumber("dialog.text.size", 13.0, P);
     // 深色主题要用的细项（浅色值）：控件里原来写死在这几处，得先有 token 才能跟着换
-    theme.SetColor("combo.chevron", Color::Hex(0xFF5C5C5C), P);
-    theme.SetColor("combo.fg.disabled", Color::Hex(0xFFBDBDBD), P);
     theme.SetColor("input.icon", Color::Hex(0xFF5C5C5C), P);
     theme.SetColor("input.icon.hover", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("numberbox.button.disabled", Color::Hex(0xFFBDBDBD), P);
@@ -799,14 +814,23 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("menu.sep", Color::Hex(0x1FFFFFFF), P);
 
     theme.SetColor("combo.bg", Color::Hex(0xFF2B2B2B), P);
-    theme.SetColor("combo.bg.hover", Color::Hex(0xFF323232), P);
-    theme.SetColor("combo.bg.pressed", Color::Hex(0xFF232323), P);
-    theme.SetColor("combo.bg.disabled", Color::Hex(0xFF242424), P);
+    theme.SetColor("combo.bg.disabled", Color::Hex(0x00000000), P);
     theme.SetColor("combo.fg", Color::Hex(0xFFFFFFFF), P);
-    theme.SetColor("combo.fg.placeholder", Color::Hex(0xFF8A8A8A), P);
-    theme.SetColor("combo.stroke", Color::Hex(0xFF3D3D3D), P);
-    theme.SetColor("combo.stroke.hover", Color::Hex(0xFF5A5A5A), P);
-    theme.SetColor("combo.focusRing", Color::Hex(0xFFFFFFFF), P);
+    theme.SetColor("combo.fg.placeholder", Color::Hex(0xFF999999), P);
+    theme.SetColor("combo.fg.disabled", Color::Hex(0xFF5C5C5C), P);
+    theme.SetColor("combo.chevron", Color::Hex(0xFFADADAD), P);
+    theme.SetColor("combo.stroke", Color::Hex(0xFF666666), P);
+    theme.SetColor("combo.stroke.hover", Color::Hex(0xFF757575), P);
+    theme.SetColor("combo.stroke.pressed", Color::Hex(0xFF6B6B6B), P);
+    theme.SetColor("combo.stroke.bottom", Color::Hex(0xFFADADAD), P);
+    theme.SetColor("combo.stroke.bottom.hover", Color::Hex(0xFFBDBDBD), P);
+    theme.SetColor("combo.stroke.bottom.pressed", Color::Hex(0xFFB3B3B3), P);
+    theme.SetColor("combo.stroke.disabled", Color::Hex(0xFF424242), P);
+    theme.SetColor("combo.focusStroke", Color::Hex(0xFF60CDFF), P);
+
+    theme.SetColor("listbox.item.hover", Color::Hex(0xFF3D3D3D), P);
+    theme.SetColor("listbox.item.pressed", Color::Hex(0xFF1F1F1F), P);
+    theme.SetColor("listbox.focus.fg", Color::Hex(0xFFFFFFFF), P);
 
     theme.SetColor("bar.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("bar.fg.sub", Color::Hex(0xFFC7C7C7), P);
@@ -839,8 +863,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("dialog.close.stroke", Color::Hex(0xFF3D3D3D), P);
 
     // 细项（浅色段里那批）
-    theme.SetColor("combo.chevron", Color::Hex(0xFFC7C7C7), P);
-    theme.SetColor("combo.fg.disabled", Color::Hex(0xFF5C5C5C), P);
     theme.SetColor("input.icon", Color::Hex(0xFFC7C7C7), P);
     theme.SetColor("input.icon.hover", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("numberbox.button.disabled", Color::Hex(0xFF5C5C5C), P);

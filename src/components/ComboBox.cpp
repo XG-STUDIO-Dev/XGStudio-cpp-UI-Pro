@@ -52,18 +52,22 @@ std::wstring ComboBox::SelectedText() const {
 void ComboBox::OnStyleChanged() {
     const StyleSnapshot& s = Style();
     bg_ = s.ColorOf("combo.bg", Color::Hex(0xFFFFFFFF));
-    bgHover_ = s.ColorOf("combo.bg.hover", Color::Hex(0xFFF9F9F9));
-    bgPressed_ = s.ColorOf("combo.bg.pressed", Color::Hex(0xFFF3F3F3));
-    bgDisabled_ = s.ColorOf("combo.bg.disabled", Color::Hex(0xFFF5F5F5));
+    bgDisabled_ = s.ColorOf("combo.bg.disabled", Color::Hex(0x00000000));
     fg_ = s.ColorOf("combo.fg", Color::Hex(0xFF1B1B1B));
-    fgPlaceholder_ = s.ColorOf("combo.fg.placeholder", Color::Hex(0xFF8A8A8A));
+    fgPlaceholder_ = s.ColorOf("combo.fg.placeholder", Color::Hex(0xFF707070));
     fgDisabled_ = s.ColorOf("combo.fg.disabled", Color::Hex(0xFFBDBDBD));
-    chevronColor_ = s.ColorOf("combo.chevron", Color::Hex(0xFF5C5C5C));
-    stroke_ = s.ColorOf("combo.stroke", Color::Hex(0xFFD6D6D6));
-    strokeHover_ = s.ColorOf("combo.stroke.hover", Color::Hex(0xFFB4B4B4));
-    focusRing_ = s.ColorOf("combo.focusRing", Color::Hex(0xFF1B1B1B));
+    chevronColor_ = s.ColorOf("combo.chevron", Color::Hex(0xFF616161));
+    stroke_ = s.ColorOf("combo.stroke", Color::Hex(0xFFD1D1D1));
+    strokeHover_ = s.ColorOf("combo.stroke.hover", Color::Hex(0xFFC7C7C7));
+    strokePressed_ = s.ColorOf("combo.stroke.pressed", Color::Hex(0xFFB3B3B3));
+    strokeBottom_ = s.ColorOf("combo.stroke.bottom", Color::Hex(0xFF616161));
+    strokeBottomHover_ = s.ColorOf("combo.stroke.bottom.hover", Color::Hex(0xFF575757));
+    strokeBottomPressed_ = s.ColorOf("combo.stroke.bottom.pressed", Color::Hex(0xFF4D4D4D));
+    strokeDisabled_ = s.ColorOf("combo.stroke.disabled", Color::Hex(0xFFE0E0E0));
+    focusStroke_ = s.ColorOf("combo.focusStroke", s.ColorOf("accent.base", Color::Hex(0xFF0F6CBD)));
     radius_ = s.Number("combo.radius", radius_);
     padH_ = s.Number("combo.paddingH", padH_);
+    padR_ = s.Number("combo.paddingR", padR_);
     minH_ = s.Number("combo.minHeight", minH_);
     chevronSize_ = s.Number("combo.chevron.size", chevronSize_);
     gap_ = s.Number("combo.gap", gap_);
@@ -74,7 +78,7 @@ void ComboBox::OnStyleChanged() {
 }
 
 Size ComboBox::Measure(const Size& available, Renderer* renderer) {
-    float w = padH_ * 2.f + chevronSize_ + gap_;
+    float w = padH_ + padR_ + chevronSize_ + gap_;
     float h = minH_;
     std::wstring t = SelectedText();
     if (t.empty()) t = placeholder_;
@@ -98,22 +102,25 @@ void ComboBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
 
     bool dis = HasState(ControlState::Disabled);
     bool open = DropOpen();
-    // 展开状态视作满按下，收合时回落
+    // Fluent Dropdown：hover/active 只加深边框，底色不变；展开等同 focus-within
     const float prsT = dis ? 0.f : (open ? 1.f : PressT());
     const float hovT = dis ? 0.f : HoverT();
 
-    Color bg = dis ? bgDisabled_ : Blend(bg_, bgHover_, bgPressed_, hovT, prsT);
-    Color st = dis ? stroke_ : Blend(stroke_, strokeHover_, strokeHover_, (std::max)(hovT, prsT), 0.f);
+    Color bg = dis ? bgDisabled_ : bg_;
+    Color st = dis ? strokeDisabled_ : Blend(stroke_, strokeHover_, strokePressed_, hovT, prsT);
+    Color sb = dis ? strokeDisabled_
+                   : Blend(strokeBottom_, strokeBottomHover_, strokeBottomPressed_, hovT, prsT);
 
-    dl.FillRound(rect_, radius_, bg);
+    if (bg.a > 0.f) dl.FillRound(rect_, radius_, bg);
     dl.StrokeRound(rect_, radius_, 1.f, st);
+    dl.Underline(rect_, radius_, sb, 1.f);
 
-    // 焦点环：只在键盘进来时画（Fluent 的输入模态规则）
-    if (HasState(ControlState::Focused) && FocusVisible() && !dis) {
-        dl.StrokeRound(rect_.Inflate(1.5f), radius_ + 1.5f, 2.f, focusRing_);
+    // 焦点：底边一条 2px 品牌色下划线（鼠标点进来也算 focus-within）
+    if (!dis && (open || HasState(ControlState::Focused))) {
+        dl.Underline(rect_, radius_, focusStroke_, 2.f);
     }
 
-    float right = rect_.R() - padH_;
+    float right = rect_.R() - padR_;
 
     // 箭头
     const std::wstring& fam = renderer.FamilyOfFile(iconFile_);
@@ -138,7 +145,7 @@ void ComboBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
         Rect tb = renderer.TextBounds(th);
         dl.PushClip(rect_.Inflate(-2.f));
         dl.Text(th, Rect(rect_.x + padH_, detail::CenterY(rect_, tb.h), tb.w + 1.f, tb.h),
-                dis ? Color::Hex(0xFFBDBDBD) : (isPlaceholder ? fgPlaceholder_ : fg_));
+                dis ? fgDisabled_ : (isPlaceholder ? fgPlaceholder_ : fg_));
         dl.PopClip();
     }
 }
@@ -156,13 +163,11 @@ void ComboBox::OpenDrop() {
     if (items_.empty()) return;
     if (!menu_) {
         menu_ = std::make_unique<Menu>();
-        // 下拉框的列表从横中线向上下展开，和菜单那种整块下滑不是一回事
+        menu_->SetListboxMode();
+        // 和菜单那种整块下滑不是一回事
         menu_->SetEnterStyle(Popup::EnterStyle::ExpandVertical);
-        // 就地展开本来就短，120ms 收尾；进出场都走对称的 S 曲线，
-        // 展开和收起像同一个动作倒放，而不是两种手感
         menu_->SetTiming(0.12f, 0.08f, curves::easyEase, curves::easyEase);
         menu_->SetCheckGlyph(check_);
-        menu_->SetMinWidth(rect_.w);
         for (size_t i = 0; i < items_.size(); ++i) {
             menu_->AddItem(items_[i]);
             menu_->SetChecked(i, (int)i == selected_);
@@ -172,6 +177,7 @@ void ComboBox::OpenDrop() {
         });
         menu_->SetOnClosed([this] {
             SetStateBit(ControlState::Expanded, false);
+            SetStateBit(ControlState::Pressed, false);
             Invalidate();
         });
     }
@@ -180,16 +186,12 @@ void ComboBox::OpenDrop() {
 
     menu_->SetOwner(this);
     menu_->SetAnchor(ScreenBounds());
+    // Fluent Combobox 定位：下方 2px、左对齐、同宽、放不下自动翻到上方
     menu_->SetPlacement(0);
+    menu_->SetGap(2.f);
     menu_->SetMatchAnchorWidth(true);
-    // Fluent 的下拉是盖住控件本体的：第一项正好压在 ComboBox 上，手指不用移动
-    menu_->SetCoverAnchor(true);
-    menu_->SetGap(0.f);
+    menu_->PrepareOpen();
     menu_->SetActiveItem(selected_);
-    // 覆盖式下拉：让"当前选中那一行"压在 ComboBox 上，而不是永远第一行
-    menu_->SetCoverRow(selected_ >= 0 ? selected_ : 0);
-    // 最多露 8 行，再多就在左侧出滚动条
-    menu_->SetMaxHeight(8.f * 32.f + 8.f);
     bool first = !DropOpen();
     if (first) {
         SetStateBit(ControlState::Expanded, true);

@@ -1,7 +1,7 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
 //
-// 下拉框：收起来是一条带箭头的输入框外观，点开弹 Menu。
+// 下拉框：收起来是 Fluent Dropdown 的 outline 输入框，点开在下方挂 Listbox 浮层。
 // 键盘：上下直接换选项（不用展开），Alt+Down 展开，回车落定。
 
 #pragma once
@@ -61,9 +61,10 @@ private:
     uint32_t chevron_ = 0;
     uint32_t check_ = 0;
 
-    Color bg_, bgHover_, bgPressed_, bgDisabled_, fg_, fgPlaceholder_, fgDisabled_, chevronColor_,
-        stroke_, strokeHover_, focusRing_;
-    float radius_ = 4.f, padH_ = 12.f, minH_ = 32.f, chevronSize_ = 12.f, gap_ = 8.f;
+    Color bg_, bgDisabled_, fg_, fgPlaceholder_, fgDisabled_, chevronColor_, stroke_, strokeHover_,
+        strokePressed_, strokeBottom_, strokeBottomHover_, strokeBottomPressed_, strokeDisabled_,
+        focusStroke_;
+    float radius_ = 4.f, padH_ = 12.f, padR_ = 10.f, minH_ = 32.f, chevronSize_ = 20.f, gap_ = 2.f;
     TextSpec spec_;
     std::wstring iconFile_;
 

@@ -1412,11 +1412,6 @@ void BuildOverlay() {
         cb->SetSelected(1);
         cb->SetOnChange([](int i) { OutputDebugStringW((L"combo picked " + std::to_wstring(i) + L"\n").c_str()); });
         cb->Arrange(Rect(L, y, 220.f, 32.f));
-        // 截图调试：XGUI_SHOT_OPEN=1 时把第一个下拉展开，方便离线核对展开态
-        {
-            wchar_t ob[8] = {};
-            if (GetEnvironmentVariableW(L"XGUI_SHOT_OPEN", ob, 8) > 0) cb->OpenDrop();
-        }
     }
     {
         auto* cb2 = Add(new ComboBox());
@@ -1435,20 +1430,17 @@ void BuildOverlay() {
     }
     y += 44.f;
 
-    // ---- ComboBox 长列表：条目超过视口就该在左侧出滚动条 ----
+    // ---- ComboBox 长列表：条目超过视口就该出滚动条 ----
     {
-        auto* sLong = Section(L"ComboBox · 长列表（超出视口时左侧滚动）");
+        auto* sLong = Section(L"ComboBox · 长列表（超出视口时右侧滚动）");
         Layout(sLong, L, y, W); y += 26.f;
         auto* cbl = Add(new ComboBox());
         cbl->SetGlyphs(chevron, check);
         cbl->SetItems({ L"京", L"津", L"冀", L"晋", L"蒙", L"辽", L"吉", L"黑",
-                        L"沪", L"苏", L"浙", L"皖", L"闽", L"赣", L"鲁", L"豫" });
+                        L"沪", L"苏", L"浙", L"皖", L"闽", L"赣", L"鲁", L"豫",
+                        L"鄂", L"湘", L"粤", L"桂", L"琼", L"渝", L"川", L"贵" });
         cbl->SetSelected(9);
         cbl->Arrange(Rect(L, y, 220.f, 32.f));
-        {
-            wchar_t ob[8] = {};
-            if (GetEnvironmentVariableW(L"XGUI_SHOT_OPEN2", ob, 8) > 0) cbl->OpenDrop();
-        }
         y += 32.f + 20.f;
     }
 
@@ -3748,6 +3740,31 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                             break;
                         }
                     }
+                }
+            }
+            // XGUI_SHOT_OPEN=1 / OPEN2=1：布局完成后再摊开第一个 / 最后一个下拉
+            {
+                wchar_t ob[8] = {}, ob2[8] = {};
+                const bool wantOpen = GetEnvironmentVariableW(L"XGUI_SHOT_OPEN", ob, 8) > 0;
+                const bool wantOpen2 = GetEnvironmentVariableW(L"XGUI_SHOT_OPEN2", ob2, 8) > 0;
+                if (wantOpen || wantOpen2) {
+                    std::vector<ComboBox*> combos;
+                    for (Control* c : g.all) {
+                        if (auto* cb = dynamic_cast<ComboBox*>(c)) combos.push_back(cb);
+                    }
+                    if (wantOpen && !combos.empty()) {
+                        combos.front()->OpenDrop();
+                        // 交互态截图：hover / press / key（值仍算真，照样会展开）
+                        Popup* top = PopupHost::Instance().Top();
+                        if (top) {
+                            const Point rowPt(top->HitBounds().x + top->HitBounds().w * 0.5f,
+                                              top->HitBounds().y + 4.f + 34.f * 2.f + 16.f);
+                            if (wcscmp(ob, L"hover") == 0) PopupHost::Instance().PointerMove(rowPt);
+                            else if (wcscmp(ob, L"press") == 0) PopupHost::Instance().PointerDown(rowPt, nullptr);
+                            else if (wcscmp(ob, L"key") == 0) PopupHost::Instance().Key(0x28);
+                        }
+                    }
+                    if (wantOpen2 && combos.size() > 1) combos.back()->OpenDrop();
                 }
             }
             // XGUI_SHOT_STATE=hover|press：把"次按钮"挂成对应状态，离线核对悬停/按下色。
