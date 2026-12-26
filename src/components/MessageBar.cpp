@@ -111,7 +111,6 @@ void MessageBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& st
     if (HasState(ControlState::Disabled)) fill = fill.WithAlpha(0.5f);
 
     dl.FillRound(rect_, radius_, fill);
-    // 左侧状态竖条：3px，上下各留 1（跟着圆角走）
     dl.FillRound(Rect(rect_.x, rect_.y + 1.f, 3.f, rect_.h - 2.f), 1.5f, band);
 
     const std::wstring& fam = renderer.FamilyOfFile(L"icons.ttf");
@@ -208,4 +207,4 @@ void MessageBar::OnKeyDown(int vk) {
     if (vk == 0x1B && closable_ && onClose_) onClose_();
 }
 
-} // namespace xgui
+}

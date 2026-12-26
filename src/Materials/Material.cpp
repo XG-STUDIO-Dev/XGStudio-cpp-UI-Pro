@@ -1,16 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 材质的渲染器侧：注册表、帧首调度、铺底。
-// 具体两种材质怎么拿到输入（壁纸 / 屏幕快照）在各自目录里：
-//   src/Materials/Mica/Mica.cpp
-//   src/Materials/MicaAlt/MicaAlt.cpp
-//   src/Materials/Acrylic/Acrylic.cpp
-//
-// 和 Direct2D 版最大的不同：这里不再拼效果链。
-// 材质纹理里只存"糊过的底图"，去饱和、亮度归一、染色、噪点全部在像素着色器里
-// 按实例参数现算——同一份烘焙结果可以喂给十种不同的 tint，也不用为每个参数组合
-// 各烘一张。
 
 #include "xgui/Renderer.h"
 
@@ -55,13 +44,12 @@ const MaterialSpec* Renderer::MaterialOf(uint32_t id) const {
 void Renderer::SetBackdrop(uint32_t material) {
     if (backdrop_ == material) return;
     backdrop_ = material;
-    InvalidateAll();   // 换底要整窗重铺
+    InvalidateAll();  // 换底要整窗重铺
 }
 
 void Renderer::SetBackdropActive(bool active) {
     if (backdropActive_ == active) return;
     backdropActive_ = active;
-    // 激活态只影响饱和度，着色器参数一变就有别，纹理不用重烘
     InvalidateAll();
 }
 
@@ -81,7 +69,6 @@ void Renderer::PrepareFrameMaterials(const DrawList& list) {
     const bool needBackdrop = backdrop_ < materials_.size();
     if (!needBackdrop && !needAcrylic) return;
 
-    // Mica 是静态图：脏了才烘，窗口缩放不重烘（贴的时候拉伸）
     if (needBackdrop) {
         MaterialSlot& e = materials_[backdrop_];
         if (e.dirty) {
@@ -146,4 +133,4 @@ void Renderer::DrawBackdrop(const Rect& clip) {
     (void)clip;
 }
 
-} // namespace xgui
+}

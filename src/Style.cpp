@@ -8,7 +8,6 @@ namespace xgui {
 StyleSnapshot::StyleSnapshot(const Theme* theme, std::string prefix, uint32_t version)
     : prefix_(std::move(prefix)), version_(version) {
     if (!theme) return;
-    // 借用主题的共享表：主题被销毁后快照仍然有效，且同版本只有一个表实例。
     const TokenTable& table = theme->ResolvedTable();
     table_ = std::shared_ptr<const TokenTable>(theme->cache_, &table);
 }
@@ -59,4 +58,4 @@ bool StyleSnapshot::BoolOf(const std::string& key, bool fallback) const {
     return v->boolean;
 }
 
-} // namespace xgui
+}

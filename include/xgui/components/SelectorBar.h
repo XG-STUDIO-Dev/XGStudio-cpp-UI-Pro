@@ -1,10 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 选择条：一排并列选项，选中项底下有一块会滑过去的胶囊。
-//
-// WinUI 的 SelectorBar 就是这个观感：底色不是逐个切换，而是**一块**跟着选中项
-// 平移 + 变形（宽度也跟着变），所以切到宽带文字时能看出"长过去"的过程。
 
 #pragma once
 
@@ -33,7 +28,6 @@ public:
         itemH_ = h;
         Invalidate();
     }
-    // 等宽：每项都按最宽的那项铺开（WinUI 的 EqualWidth）
     void SetEqualWidth(bool on) {
         equal_ = on;
         Invalidate();
@@ -45,7 +39,6 @@ public:
     bool Tick(float dt) override;
     void OnStyleChanged() override;
 
-    // 读数：第 i 项落在哪、胶囊现在到哪了
     Rect ItemRect(int i) const {
         return (i >= 0 && i < (int)itemRect_.size()) ? itemRect_[(size_t)i] : Rect();
     }
@@ -69,7 +62,6 @@ private:
     int hover_ = -1;
     int pressed_ = -1;
 
-    // 胶囊的位置是"会动的"：目标值跟着选中项走，实际值每帧追
     float pillX_ = 0.f;
     float pillW_ = 0.f;
     bool pillInit_ = false;
@@ -81,7 +73,7 @@ private:
 
     TextSpec spec_;
     Color textColor_;
-    Color textOnColor_;    // 选中项文字（Fluent 用 accent 色）
+    Color textOnColor_;  // 选中项文字（Fluent 用 accent 色）
     Color pillColor_;
     Color hoverColor_;
     Color lineColor_;
@@ -92,4 +84,4 @@ private:
     std::function<void(int)> onSelect_;
 };
 
-} // namespace xgui
+}

@@ -63,7 +63,6 @@ void VirtualList::EnsureSlots(int need) {
 
 Rect VirtualList::Viewport() const {
     Rect vis = rect_;
-    // 向上找最近的滚动容器：列表可能被 StackPanel 之类的容器包了一层再塞进 ScrollView
     for (const Control* p = Parent(); p; p = p->Parent()) {
         const auto* sv = dynamic_cast<const ScrollView*>(p);
         if (!sv) continue;
@@ -100,7 +99,6 @@ void VirtualList::Paint(Renderer& r, DrawList& dl, const StyleSnapshot& style) {
 
     EnsureSlots(last - first + 2);
 
-    // Renderer 的文本缓存清过一遍的话，槽位里存的全是重号句柄，直接全丢
     if (textEpoch_ != r.TextEpoch()) {
         textEpoch_ = r.TextEpoch();
         for (Slot& s : slots_) s = Slot{};
@@ -117,7 +115,7 @@ void VirtualList::Paint(Renderer& r, DrawList& dl, const StyleSnapshot& style) {
 
     TextSpec ns = ts;
     ns.size = 12.f;
-    ns.align = 2;   // 右对齐
+    ns.align = 2;  // 右对齐
 
     const float px = rect_.x + 4.f;
     const float pw = rect_.w - 8.f;
@@ -129,7 +127,6 @@ void VirtualList::Paint(Renderer& r, DrawList& dl, const StyleSnapshot& style) {
 
         if (sel || hot) dl.FillRound(row, 4.f, sel ? rowSelected_ : rowHover_);
         if (sel) {
-            // Fluent 的选中标志：左侧一条 3px 强调色
             dl.FillRound(Rect(row.x + 1.f, row.y + 8.f, 3.f, row.h - 16.f), 1.5f, accent_);
         }
 
@@ -193,4 +190,4 @@ void VirtualList::OnPointerLeave() {
     }
 }
 
-} // namespace xgui
+}

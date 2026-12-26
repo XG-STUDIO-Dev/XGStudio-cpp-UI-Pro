@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 工具提示：深色小卡片，贴在控件下方。由宿主在悬停超时后打开，
-// 组件本身只管量字和绘制。
 
 #pragma once
 
@@ -31,4 +28,4 @@ private:
     TextSpec spec_;
 };
 
-} // namespace xgui
+}

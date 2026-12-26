@@ -1,10 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 分页两件：PagerControl（页码 + 省略号 + 前后翻）与 PipsPager（一排圆点）。
-//
-// 两者都只管"第几页"和"点了哪一页"，翻页动画、请求数据都是宿主的事。
-// 页码一律 0-based，和库里其它索引一致。
 
 #pragma once
 
@@ -32,9 +27,7 @@ public:
         Invalidate();
     }
 
-    // 上一次排完之后有几个按钮槽（自检用：折叠后应该远少于页数）
     int SlotCount() const { return (int)slots_.size(); }
-    // 第 i 个槽上显示的文本："1"…"9" 或 "…"
     const std::wstring& SlotText(int i) const;
 
     Size Measure(const Size& available, Renderer* renderer) override;
@@ -51,8 +44,8 @@ public:
 
 private:
     struct Slot {
-        bool prev = false;   // "<"
-        bool next = false;   // ">"
+        bool prev = false;  // "<"
+        bool next = false;  // ">"
         bool ellipsis = false;
         int page = -1;
         Rect r;
@@ -94,7 +87,6 @@ public:
         arrows_ = on;
         Invalidate();
     }
-    // 一屏最多显示几个点，超出的按"当前页居中"开窗
     void SetMaxVisible(int n) {
         maxVisible_ = (std::max)(3, n);
         Invalidate();
@@ -122,7 +114,6 @@ private:
     void BuildHits();
     int HitAt(const Point& p) const;
     void Go(int page, int hitIndex);
-    // 当前窗口的第一个点
     int WindowStart() const;
 
     int count_ = 0;
@@ -141,4 +132,4 @@ private:
     float radiusHot_ = 4.f;
 };
 
-} // namespace xgui
+}

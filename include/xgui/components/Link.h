@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Link：超链接文本。悬停变浅、出现下划线，点击回调。
 
 #pragma once
 
@@ -19,9 +17,7 @@ public:
 
     void SetText(std::wstring t) { text_ = std::move(t); }
     void SetOnPress(std::function<void()> cb) { onPress_ = std::move(cb); }
-    // 访问过的链接换成紫色（Fluent 的 visited 语义）
     void SetVisited(bool on) { visited_ = on; }
-    // 前缀图标（HyperlinkButton 允许带图标）
     void SetGlyph(uint32_t codepoint) { glyph_ = codepoint; }
     void SetFontSize(float px) { spec_.size = px; }
 
@@ -49,4 +45,4 @@ private:
     std::wstring iconFile_;
 };
 
-} // namespace xgui
+}

@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Button：primary / secondary / subtle / transparent 四种变体。
-// 变体只覆盖差异 token，其余回落到 button.*。
 
 #pragma once
 
@@ -35,7 +32,6 @@ public:
 
 protected:
     void FirePress() { if (onPress_) onPress_(); }
-    // 子类（ToggleButton / DropDownButton）在 OnStyleChanged 里改这些再走同一套 Paint
     virtual float ContentInsetRight() const { return 0.f; }
 
     std::wstring text_;
@@ -44,7 +40,6 @@ protected:
     TextSpec spec_;
     std::function<void()> onPress_;
 
-    // 解析后的样式
     Color bgRest_, bgHover_, bgPressed_, bgDisabled_;
     Color fg_, fgDisabled_, fgPressed_, stroke_, strokeHover_, strokeDisabled_, focusRing_;
     float radius_ = 4.f;
@@ -55,4 +50,4 @@ protected:
     std::wstring iconFileRegular_, iconFileFilled_;
 };
 
-} // namespace xgui
+}

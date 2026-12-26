@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Tag：标签。可选中、可带关闭字形；底色按状态切换（rest / hover / selected）。
 
 #pragma once
 
@@ -39,4 +37,4 @@ private:
     float glyphSize_ = 10.f;
 };
 
-} // namespace xgui
+}

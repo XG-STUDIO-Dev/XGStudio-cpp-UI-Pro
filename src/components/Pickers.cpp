@@ -18,14 +18,12 @@ namespace xgui {
 
 namespace {
 
-constexpr int kRows = 7;          // 列窗口里能看到的行数
-constexpr int kMinStep = 5;       // 分钟步进
+constexpr int kRows = 7;  // 列窗口里能看到的行数
+constexpr int kMinStep = 5;  // 分钟步进
 
 int MinuteCount() { return 60 / kMinStep; }
 
-} // namespace
-
-// ---------------------------------------------------------------- TimeFlyout
+}
 
 TimeFlyout::TimeFlyout() : Popup("timeflyout") {
     SetPlacement(0);
@@ -74,7 +72,7 @@ Size TimeFlyout::MeasurePopup(Renderer*, const Rect& client) {
 void TimeFlyout::LayoutColumns() {
     const float x0 = rect_.x + pad_;
     const float x1 = x0 + colW_ + 8.f;
-    const float top = rect_.y + pad_ + 18.f;   // 让出列标题那一行
+    const float top = rect_.y + pad_ + 18.f;  // 让出列标题那一行
     const float listY = top + arrowH_;
 
     hourUp_ = Rect(x0, top, colW_, arrowH_);
@@ -118,7 +116,6 @@ void TimeFlyout::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     chevron(minuteUp_, upCp_);
     chevron(minuteDown_, downCp_);
 
-    // 列标题：告诉用户哪列是小时、哪列是分钟
     {
         TextSpec cap = spec;
         cap.size = 11.f;
@@ -216,8 +213,6 @@ bool TimeFlyout::PopupKey(int vk) {
     }
 }
 
-// ---------------------------------------------------------------- TimePicker
-
 TimePicker::TimePicker() : Control("timepicker") { A11y().role = "time picker"; }
 TimePicker::~TimePicker() = default;
 
@@ -312,7 +307,6 @@ void TimePicker::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
 }
 
 void TimePicker::OnPointerDown(const Point& p) {
-    // 开关统一放在 OnActivate：down 里再 toggle 一次会被 up 的 OnActivate 反着来一遍
     (void)p;
 }
 
@@ -337,7 +331,7 @@ void TimePicker::OpenFlyout() {
     if (!flyout_) {
         flyout_ = std::make_unique<TimeFlyout>();
         flyout_->SetOwner(this);
-        flyout_->SetGlyphs(upCp_ ? upCp_ : 62135, downCp_ ? downCp_ : 62116);   // chevron up / down
+        flyout_->SetGlyphs(upCp_ ? upCp_ : 62135, downCp_ ? downCp_ : 62116);  // chevron up / down
         flyout_->SetOnClosed([this] {
             SetStateBit(ControlState::Focused, false);
             Invalidate();
@@ -360,8 +354,6 @@ void TimePicker::CloseFlyout() {
     SetStateBit(ControlState::Focused, false);
 }
 
-// ---------------------------------------------------------------- CalendarFlyout
-
 CalendarFlyout::CalendarFlyout() : Popup("calendarflyout") {
     SetPlacement(0);
     SetGap(4.f);
@@ -382,7 +374,7 @@ int CalendarFlyout::WeekdayOf(int year, int month, int day) {
     t.tm_mday = day;
     t.tm_hour = 12;
     std::mktime(&t);
-    return t.tm_wday;   // 0 = 周日
+    return t.tm_wday;  // 0 = 周日
 }
 
 void CalendarFlyout::OnStyleChanged() {
@@ -466,7 +458,6 @@ void CalendarFlyout::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
     chevron(prevBtn_, prevCp_);
     chevron(nextBtn_, nextCp_);
 
-    // 月份标题
     {
         TextSpec cap = spec;
         cap.size = 14.f;
@@ -477,7 +468,6 @@ void CalendarFlyout::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
         dl.Text(h, Rect(rect_.x, rect_.y + pad_ + (28.f - b.h) * 0.5f, rect_.w, b.h), fg_);
     }
 
-    // 星期表头
     {
         static const wchar_t* kWeek[7] = { L"日", L"一", L"二", L"三", L"四", L"五", L"六" };
         TextSpec wk = spec;
@@ -491,7 +481,6 @@ void CalendarFlyout::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
         }
     }
 
-    // 日期网格
     SYSTEMTIME now;
     GetLocalTime(&now);
     const int firstDow = WeekdayOf(viewYear_, viewMonth_, 1);
@@ -566,7 +555,6 @@ bool CalendarFlyout::PopupKey(int vk) {
     if (vk == VK_LEFT || vk == VK_RIGHT) {
         const int delta = (vk == VK_LEFT) ? -1 : +1;
         int total = year_ * 372 + (month_ - 1) * 31 + (day_ - 1) + delta;
-        // 简单按天推移，跨月交给 mktime 归一
         std::tm t{};
         t.tm_year = year_ - 1900;
         t.tm_mon = month_ - 1;
@@ -604,8 +592,6 @@ bool CalendarFlyout::PopupKey(int vk) {
     }
     return false;
 }
-
-// ---------------------------------------------------------------- DatePicker
 
 DatePicker::DatePicker() : Control("datepicker") { A11y().role = "date picker"; }
 DatePicker::~DatePicker() = default;
@@ -647,7 +633,7 @@ void DatePicker::OnStyleChanged() {
 }
 
 Size DatePicker::Measure(const Size& available, Renderer*) {
-    float w = padH_ * 2.f + 112.f;   // yyyy/MM/dd
+    float w = padH_ * 2.f + 112.f;  // yyyy/MM/dd
     if (calendar_) w += iconSize_ + gap_;
     const float h = (std::min)(minH_, available.h > 0.f ? available.h : minH_);
     return Size{ (std::min)(w, available.w), h };
@@ -696,7 +682,7 @@ void DatePicker::OpenFlyout() {
     if (!flyout_) {
         flyout_ = std::make_unique<CalendarFlyout>();
         flyout_->SetOwner(this);
-        flyout_->SetGlyphs(62123, 62129);   // chevron left / right
+        flyout_->SetGlyphs(62123, 62129);  // chevron left / right
         flyout_->SetOnPick([this](int y, int m, int d) {
             year_ = y;
             month_ = m;
@@ -735,8 +721,6 @@ void DatePicker::OnKeyDown(int vk) {
     if (vk == VK_RETURN || vk == VK_SPACE) OnActivate();
 }
 
-// ---------------------------------------------------------------- ColorFlyout
-
 ColorFlyout::ColorFlyout() : Popup("colorflyout") {
     SetPlacement(0);
     SetGap(4.f);
@@ -763,7 +747,6 @@ Color ColorFlyout::Hsl(float h, float s, float l) {
 
 void ColorFlyout::BuildPalette() {
     palette_.clear();
-    // 5 行明度 × 8 列色相，最后一行给中性灰
     static const float kHue[8] = { 0.f, 28.f, 45.f, 95.f, 165.f, 205.f, 255.f, 320.f };
     static const float kLight[5] = { 0.82f, 0.66f, 0.50f, 0.36f, 0.24f };
     for (int r = 0; r < 5; ++r)
@@ -801,7 +784,6 @@ void ColorFlyout::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) 
     grid_ = Rect(rect_.x + pad_, rect_.y + pad_ + headH_ + 6.f,
                  cell_ * 8.f + gap_ * 7.f, cell_ * 6.f + gap_ * 5.f);
 
-    // 顶部：当前色块 + 十六进制
     Rect sw(rect_.x + pad_, rect_.y + pad_, 44.f, headH_ - 4.f);
     dl.FillRound(sw, 4.f, color_);
     dl.StrokeRound(sw, 4.f, 1.f, Color::Hex(0x24000000));
@@ -836,8 +818,6 @@ void ColorFlyout::OnPointerDown(const Point& p) {
         return;
     }
 }
-
-// ---------------------------------------------------------------- ColorPicker
 
 ColorPicker::ColorPicker() : Control("colorpicker") { A11y().role = "color picker"; }
 ColorPicker::~ColorPicker() = default;
@@ -934,5 +914,4 @@ void ColorPicker::OnActivate() {
     else OpenFlyout();
 }
 
-} // namespace xgui
-
+}

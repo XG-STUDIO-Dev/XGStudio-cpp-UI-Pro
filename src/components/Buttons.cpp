@@ -32,9 +32,7 @@ struct Lookup {
     }
 };
 
-} // namespace
-
-// ---------------------------------------------------------------- ToggleButton
+}
 
 ToggleButton::ToggleButton() : Button() {
     SetVariant("toggle");
@@ -53,7 +51,6 @@ void ToggleButton::OnStyleChanged() {
     Button::OnStyleChanged();
     const StyleSnapshot& s = Style();
     Lookup L{ s, "button" };
-    // 选中态：浅主色底 + 主色描边 + 主色文字（Fluent ToggleButton 的样子）
     bgRestChecked_ = s.ColorOf("button.checked.bg", Color::Hex(0x190F6CBD));
     bgHoverChecked_ = s.ColorOf("button.checked.bg.hover", Color::Hex(0x290F6CBD));
     bgPressedChecked_ = s.ColorOf("button.checked.bg.pressed", Color::Hex(0x3B0F6CBD));
@@ -66,8 +63,6 @@ void ToggleButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& 
         Button::Paint(renderer, dl, style);
         return;
     }
-    // 临时把配色换成选中态再走基类绘制。切完立刻换回来，
-    // 免得下一次没选中时还留着蓝底。
     const Color br = bgRest_, bh = bgHover_, bp = bgPressed_;
     const Color f = fg_, st = stroke_, sth = strokeHover_;
     bgRest_ = bgRestChecked_;
@@ -84,8 +79,6 @@ void ToggleButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& 
     stroke_ = st;
     strokeHover_ = sth;
 }
-
-// ---------------------------------------------------------------- RepeatButton
 
 RepeatButton::RepeatButton() : Button() { A11y().role = "button"; }
 
@@ -113,8 +106,6 @@ bool RepeatButton::Tick(float dt) {
     return fired;
 }
 
-// ---------------------------------------------------------------- DropDownButton
-
 DropDownButton::DropDownButton() : Button() {
     SetVariant("dropdown");
     A11y().role = "button";
@@ -139,7 +130,6 @@ bool DropDownButton::Tick(float dt) {
 }
 
 void DropDownButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
-    // 先按普通按钮画，再把箭头补在右侧
     Button::Paint(renderer, dl, style);
     if (rect_.Empty() || !arrow_) return;
     bool dis = HasState(ControlState::Disabled);
@@ -163,8 +153,6 @@ void DropDownButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
     dl.Text(h, box, dis ? fgDisabled_ : fg_);
     if (deg > 0.5f) dl.PopTransform();
 }
-
-// ---------------------------------------------------------------- SplitButton
 
 SplitButton::SplitButton() : Control("splitbutton") { SetElevationMotion(120.f); }
 
@@ -252,8 +240,6 @@ void SplitButton::PaintParts(Renderer& renderer, DrawList& dl) {
     bool dis = HasState(ControlState::Disabled);
     bool foc = HasState(ControlState::Focused) && FocusVisible();
 
-    // 两段各自响应：指针压在下拉段时主段不该跟着亮。
-    // 吸附的"在哪一段"也走连续量，指针横着挪过去时是交叉淡变。
     const float hovT = HoverT();
     const float prsT = PressT();
     const float mix = dropMix_.Value();
@@ -271,8 +257,6 @@ void SplitButton::PaintParts(Renderer& renderer, DrawList& dl) {
     dl.FillRound(rect_, r, mainBg);
     Rect dr = DropRect();
     Color dbg = dis ? bgDisabled_ : DropBgT(hovDropT, prsDropT);
-    // 下拉段是叠在整块底上的第二层，半透明色会被叠两次（比主段深一档），
-    // 先把它压平到主段底色再画
     if (dbg.a < 0.999f && mainBg.a >= 0.999f) {
         const float a = dbg.a;
         dbg = Color(dbg.r * a + mainBg.r * (1.f - a),
@@ -280,15 +264,11 @@ void SplitButton::PaintParts(Renderer& renderer, DrawList& dl) {
                     dbg.b * a + mainBg.b * (1.f - a), 1.f);
     }
     if (dbg.a > 0.f) {
-        // 右段：右侧圆角、左侧直角，用矩形 + 右侧圆角矩形叠
         float rr = (std::min)(r * 2.f, dr.w);
         dl.FillRect(Rect(dr.x, dr.y, dr.w - rr, dr.h), dbg);
         dl.FillRound(Rect(dr.R() - rr, dr.y, rr, dr.h), r, dbg);
     }
     if (stroke.a > 0.f) dl.StrokeRound(rect_, r, 1.f, stroke);
-    // 分隔线：1px，颜色跟外框同源，从上边一直贯到下边。
-    // 两个方向都按设备像素吸附，落在半像素上会被摊成两条半透明边，
-    // 看着既比边框粗又比边框浅。
     if (stroke.a > 0.f) {
         const float sc = renderer.Scale() > 0.f ? renderer.Scale() : 1.f;
         const float lx = std::round((dr.x - 0.5f) * sc) / sc;
@@ -298,14 +278,11 @@ void SplitButton::PaintParts(Renderer& renderer, DrawList& dl) {
     }
     if (foc) dl.StrokeRound(rect_.Inflate(2.f), r + 2.f, 2.f, focusRing_);
 
-    // 底边和普通按钮同一条处理：整条压深 8%，按下时收回去。
-    // 画在分隔线之后，好让底边那一像素连成一条，而不是被竖线切成两段。
     if (!dis && stroke.a > 0.f) {
         const float k = 0.92f + 0.08f * PressT();
         dl.Underline(rect_, r, Color(stroke.r * k, stroke.g * k, stroke.b * k, stroke.a), 1.f);
     }
 
-    // 主段内容：图标 + 文本，居中于主段
     Rect mr = MainRect();
     float contentW = 0.f;
     Rect tb;
@@ -342,7 +319,6 @@ void SplitButton::SetExpanded(bool on) {
 }
 
 bool SplitButton::Tick(float dt) {
-    // 指针在两段之间的横向重心：离开控件时收回主段，免得下次进来还亮着下拉段
     dropMix_.Set(HasState(ControlState::Hovered) && hoverDrop_ ? 1.f : 0.f, 0.09f,
                  curves::decelerateMid);
     const bool mixMoved = dropMix_.Tick(dt);
@@ -369,8 +345,6 @@ void SplitButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) 
     if (deg > 0.5f) dl.PopTransform();
 }
 
-// ---------------------------------------------------------------- ToggleSplitButton
-
 ToggleSplitButton::ToggleSplitButton() : SplitButton() {
     SetVariant("togglesplit");
     A11y().role = "checkbox";
@@ -378,8 +352,6 @@ ToggleSplitButton::ToggleSplitButton() : SplitButton() {
 
 Color ToggleSplitButton::DropBgT(float hovT, float prsT) const {
     if (Toggled()) {
-        // 选中静态态下拉段和主段本就同底，返回全透明让它别叠第二层（叠了会深一档）；
-        // hover / press 才回头叠一层半透明做反馈——这里也走连续量，进出不硬切
         return Blend(Color(0.f, 0.f, 0.f, 0.f), Color::Hex(0x1C0F6CBD), Color::Hex(0x2E0F6CBD),
                      hovT, prsT);
     }
@@ -398,7 +370,6 @@ void ToggleSplitButton::OnActivate() {
 }
 
 void ToggleSplitButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
-    // 选中时整块走浅主色底 + 主色描边（下拉段由 DropBg 另外处理）
     if (Toggled()) {
         const Color br = bgRest_, bh = bgHover_, bp = bgPressed_;
         const Color f = fg_, st = stroke_, sth = strokeHover_;
@@ -434,7 +405,6 @@ void ToggleSplitButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnaps
     Rect b = renderer.TextBounds(h);
     Rect dr = DropRect();
     Rect box(dr.x + (dr.w - b.w) * 0.5f, detail::CenterY(rect_, b.h), b.w, b.h);
-    // 只有箭头才翻，勾是静态标记
     const float deg = (cp == arrow_) ? 180.f * dropM_.Value() : 0.f;
     if (deg > 0.5f) dl.PushRotate(deg, Point(box.CX(), box.CY()));
     dl.Text(h, box, HasState(ControlState::Disabled) ? fgDisabled_
@@ -442,4 +412,4 @@ void ToggleSplitButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnaps
     if (deg > 0.5f) dl.PopTransform();
 }
 
-} // namespace xgui
+}

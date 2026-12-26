@@ -37,7 +37,6 @@ void Text::OnStyleChanged() {
 
 Size Text::Measure(const Size& available, Renderer* renderer) {
     if (!renderer) return Size{ available.w, spec_.size * 1.5f };
-    // wrap / ellipsis 都需要知道容器宽度才能决定在哪里断，其余情况按内容撑开
     float maxW = (spec_.wrap || spec_.ellipsis)
                      ? available.w
                      : (maxWidth_ > 0.f ? maxWidth_ : 1e6f);
@@ -57,4 +56,4 @@ void Text::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     dl.Text(handle, Rect(rect_.x, y, rect_.w, b.h), c);
 }
 
-} // namespace xgui
+}

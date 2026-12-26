@@ -1,15 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 折叠面板：一行 header + 一块可折叠的内容。
-//
-// 和 Fluent 对齐的几处：
-//   - header 高 44，整行可点，右侧 chevron 从"指右"转到"指下"；
-//   - 内容高度是真动画（0 → 内容高），不是"瞬间撑开再淡入"；
-//   - 折叠状态下内容完全不参与命中，也不占布局高度。
-//
-// 高度动画要宿主配合一句：展开过程中每帧都会改自己的期望高度，父容器得跟着重排。
-// 所以这里在 Tick 里主动请父级重排一次（父是 Panel 的话）。
 
 #pragma once
 
@@ -61,7 +51,7 @@ private:
     std::wstring header_ = L"Expander";
     Control* content_ = nullptr;
     bool expanded_ = false;
-    float progress_ = 0.f;    // 0 = 全折，1 = 全开；动画期间在两者之间
+    float progress_ = 0.f;  // 0 = 全折，1 = 全开；动画期间在两者之间
     float headerH_ = 44.f;
     float contentH_ = 0.f;
     Rect headerRect_;
@@ -77,7 +67,7 @@ private:
     float radius_ = 6.f;
     bool hovered_ = false;
     bool pressed_ = false;
-    bool ticked_ = false;   // 跑过一帧没有：首帧之前改展开态直接跳到位，不播动画
+    bool ticked_ = false;  // 跑过一帧没有：首帧之前改展开态直接跳到位，不播动画
 };
 
-} // namespace xgui
+}

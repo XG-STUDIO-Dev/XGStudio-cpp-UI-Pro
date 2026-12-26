@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Checkbox：20 方框 + 标签。支持 indeterminate（横杠）三态。
 
 #pragma once
 
@@ -40,7 +38,6 @@ private:
     std::wstring label_;
     TextSpec spec_;
     bool indeterminate_ = false;
-    // 勾选进度 0..1：方框填色、对勾描画都跟着它走
     Motion checkM_;
     std::function<void(bool)> onChange_;
 
@@ -53,4 +50,4 @@ private:
     float radius_ = 2.f;
 };
 
-} // namespace xgui
+}

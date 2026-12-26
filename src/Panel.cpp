@@ -16,7 +16,6 @@ Panel::Panel(const char* name) : Control(name) {
 }
 
 Panel::~Panel() {
-    // 拷贝一份再删：RemoveChild 会改 children_
     auto kids = Children();
     for (Control* c : kids) {
         if (!c) continue;
@@ -34,7 +33,6 @@ void Panel::AttachDeep(Control* c) {
 void Panel::AddChild(Control* c) {
     if (!c) return;
     Control::AddChild(c);
-    // 父已经有主题就整棵灌下去；父还没挂的话，等 OnStyleChanged 再补
     AttachDeep(c);
     Invalidate();
 }
@@ -130,8 +128,6 @@ Rect Panel::DamageBounds(const Renderer& renderer) const {
 }
 
 bool Panel::Tick(float dt) {
-    // 子控件的动画得有人推：复选框打勾、嵌套滚动容器追平滑位置。
-    // 这里连 TickAnimation 一起推，宿主只推外层容器就够。
     bool moved = false;
     for (Control* c : Children()) {
         if (!c) continue;
@@ -145,18 +141,15 @@ void Panel::InvalidateChildLayout(Control* c) {
     if (c) desired_.erase(c);
     const Rect r = rect_;
     if (r.Empty()) return;
-    // 只给宽度、高度放开：让这一层按新尺寸重新量，自己的高度也可能跟着变
     const Size s = Measure(Size{ r.w, 1e6f }, nullptr);
     const float h = (std::max)(r.h, s.h);
     Arrange(Rect(r.x, r.y, r.w, h));
-    // 自己长高了，上一层也得知道
     if (Control* p = Parent()) {
         if (auto* panel = dynamic_cast<Panel*>(p)) panel->InvalidateChildLayout(this);
     }
 }
 
 Control* Panel::HitChild(const Point& p) const {
-    // 后加的压在上面，和绘制顺序一致：从后往前找第一个命中的
     const auto& kids = Children();
     for (size_t i = kids.size(); i-- > 0;) {
         Control* c = kids[i];
@@ -198,7 +191,6 @@ void Panel::OnPointerUp(const Point& p) {
     if (!c) return;
     c->SetStateBit(ControlState::Pressed, false);
     c->OnPointerUp(p);
-    // 松手时还在它身上才算激活（拖出去再松不该触发）
     if (c->HitBounds().Contains(p)) c->OnActivate();
 }
 
@@ -219,4 +211,4 @@ bool Panel::OnWheel(const Point& p, float delta) {
     return false;
 }
 
-} // namespace xgui
+}

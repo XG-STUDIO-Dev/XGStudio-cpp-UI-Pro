@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 绘制命令层：控件与设计语言只往这里写命令，拿不到 ID2D1DeviceContext。
-// 每条命令都是 POD，句柄指向渲染器内部的文本/阴影资源，避免每帧构造字符串。
 
 #pragma once
 
@@ -38,13 +35,12 @@ enum class Op : uint8_t {
 
 struct Cmd {
     Op op = Op::FillRect;
-    uint32_t a = 0;      // 句柄 / 半径编码 / 不透明度编码
+    uint32_t a = 0;  // 句柄 / 半径编码 / 不透明度编码
     uint32_t b = 0;
-    float f[8] = {};     // 通用浮点参数（矩形、线宽、缩放）
+    float f[8] = {};  // 通用浮点参数（矩形、线宽、缩放）
     Color color;
 };
 
-// 记录器。坐标系为 DIP，原点在窗口左上角。
 class DrawList {
 public:
     std::vector<Cmd> cmds;
@@ -105,10 +101,6 @@ public:
         cmds.push_back(k);
     }
 
-    // 底边内侧的强调线：贴着矩形底边往上 width 的那一条，两端按 radius 内缩，
-    // 渲染时按设备像素对齐（不做抗锯齿），保证是干净的 N 像素实线。
-    // 用于"底边比其它三边厚一档"的按钮——外框 1px 画在像素边界上，
-    // 这条线接在它内侧，两者相加正好是 2px。
     void Underline(const Rect& r, float radius, const Color& c, float width = 1.f) {
         Cmd k;
         k.op = Op::Underline;
@@ -161,7 +153,6 @@ public:
         cmds.push_back(k);
     }
 
-    // 圆弧：从 fromDeg 起顺时针扫 sweepDeg（负数反向），圆头。0° 指向正右方。
     void Arc(const Point& c, float radius, float fromDeg, float sweepDeg, float width, const Color& col) {
         Cmd k;
         k.op = Op::Arc;
@@ -190,7 +181,6 @@ public:
         cmds.push_back(k);
     }
 
-    // 整体平移。浮层"滑出来"用：内容一起挪，不是从一边长出来那种。
     void PushTranslate(float dx, float dy) {
         Cmd k;
         k.op = Op::PushTranslate;
@@ -198,7 +188,6 @@ public:
         cmds.push_back(k);
     }
 
-    // 绕 pivot 旋转（角度制，顺时针为正）。下拉箭头翻转、旋转指示器用。
     void PushRotate(float deg, const Point& pivot) {
         Cmd k;
         k.op = Op::PushRotate;
@@ -225,7 +214,6 @@ public:
         cmds.push_back(k);
     }
 
-    // 命令包围盒（忽略裁剪，用于脏区求交的快速剔除）
     Rect Bounds(size_t index) const {
         const Cmd& k = cmds[index];
         if (k.op == Op::PopClip || k.op == Op::PopLayer || k.op == Op::PushTransform ||
@@ -254,4 +242,4 @@ private:
     }
 };
 
-} // namespace xgui
+}

@@ -11,12 +11,12 @@
 namespace xgui {
 
 namespace {
-constexpr float kWheelStep = 72.f;    // 一格滚轮的位移，和画廊一致
+constexpr float kWheelStep = 72.f;  // 一格滚轮的位移，和画廊一致
 constexpr float kSmoothTau = 0.055f;  // 平滑滚动的指数时间常数（秒）
-constexpr float kFadeSpeed = 0.09f;   // 滚动条淡入淡出的时间常数
+constexpr float kFadeSpeed = 0.09f;  // 滚动条淡入淡出的时间常数
 constexpr float kInfinite = 1e6f;
 constexpr float kThumbMin = 32.f;
-} // namespace
+}
 
 ScrollView::ScrollView() : Control("scrollview") {
     A11y().role = "pane";
@@ -115,12 +115,9 @@ float ScrollView::MaxOffsetX() const {
 }
 
 Rect ScrollView::ViewportInContent() const {
-    // VirtualList 只用 y；横向偏移留给命中映射自己算。
     return Rect(rect_.x, rect_.y + offsetY_, rect_.w, rect_.h);
 }
 
-// 竖条贴右边；横条贴底边。两根同时出现时各自让出对方的粗细，
-// 右下角留一个 8x8 的空档，不叠成一个 L 形疙瘩。
 Rect ScrollView::TrackRectV() const {
     const float t = BarThickness();
     const float bottomPad = MaxOffsetX() > 0.f ? t + 4.f : 2.f;
@@ -145,7 +142,6 @@ Rect ScrollView::ThumbRectV() const {
     const Rect track = TrackRectV();
     const float maxOff = MaxOffset();
     if (maxOff <= 0.f || track.h < 24.f) return Rect();
-    // 展开时上下让出箭头，thumb 在中间那段里跑
     const float ah = ArrowH();
     const float areaY = track.y + ah;
     const float areaH = (std::max)(1.f, track.h - ah * 2.f);
@@ -247,7 +243,6 @@ bool ScrollView::Tick(float dt) {
     // 内容跟着滚了，指针没动但"指针底下是哪个控件"变了：
     // 用最后已知的指针位置再发一次 move，行 hover / 时停提示才会跟到新内容上。
     if (moved && hasPt_ && content_) content_->OnPointerMove(ToContent(lastPt_));
-    // 滚动条显隐：两根条各自独立，悬停哪根亮哪根
     const float kf = 1.f - std::exp(-dt / kFadeSpeed);
     const float wantV = (dragging_ || scrollbarHot_) ? 1.f : 0.f;
     const float wantH = (draggingX_ || scrollbarHotX_) ? 1.f : 0.f;
@@ -271,9 +266,6 @@ bool ScrollView::Tick(float dt) {
 void ScrollView::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     if (rect_.Empty()) return;
 
-    // 可选卡片底：ListView 这类要有个边界，纯滚动容器（比如整页）就不要。
-    // 用 surface.overlay 而不是 surface.card：card 是"内容卡片"的语义，
-    // 而且演示环境的 theme.xml 会把 card 钉成白色，深色下就成一块白板了。
     if (card_) {
         dl.FillRound(rect_, 8.f, style.ColorOf("surface.overlay", Color::Hex(0xFFFFFFFF)));
         dl.StrokeRound(rect_, 8.f, 1.f, style.ColorOf("stroke.subtle", Color::Hex(0xFFE0E0E0)));
@@ -299,7 +291,6 @@ void ScrollView::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& st
             c.a *= 0.6f + 0.4f * k;
             dl.FillRound(thumb, thumb.w * 0.5f, c);
         }
-        // 展开态：上下两颗箭头 + 一根 2px 轨道，Win10/UWP 的观感
         if (fade_ > 0.5f) {
             const float t = (fade_ - 0.5f) * 2.f;
             const Rect track = TrackRectV();
@@ -361,8 +352,6 @@ void ScrollView::OnPointerDown(const Point& p) {
         return;
     }
     if (canY) {
-        // 展开态的上下箭头先接：点它按一小步走（WinUI 的箭头就是这个手感，
-        // 不是翻一页，翻页留给点轨道空白）
         const Rect up = ArrowRectV(true);
         const Rect down = ArrowRectV(false);
         if (!up.Empty() && up.Inflate(2.f).Contains(p)) {
@@ -394,7 +383,6 @@ void ScrollView::OnPointerDown(const Point& p) {
             return;
         }
     }
-    // 点在轨道上但不是 thumb：翻页（Fluent 是整页跳）
     if (canY && TrackRectV().Contains(p)) {
         ScrollToSmooth(targetY_ + (p.y < ThumbRectV().y ? -rect_.h : rect_.h));
         return;
@@ -455,4 +443,4 @@ void ScrollView::OnPointerLeave() {
     if (content_) content_->OnPointerLeave();
 }
 
-} // namespace xgui
+}

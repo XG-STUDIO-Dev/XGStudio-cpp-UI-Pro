@@ -13,12 +13,12 @@
 namespace xgui {
 
 namespace {
-constexpr float kPadX = 16.f;       // 内容左右内边距
+constexpr float kPadX = 16.f;  // 内容左右内边距
 constexpr float kPadBottom = 16.f;  // 内容底部内边距
 constexpr float kTitleX = 16.f;
 constexpr float kChevronRight = 18.f;
 constexpr float kAnimTau = 0.055f;  // 高度动画的指数时间常数
-} // namespace
+}
 
 Expander::Expander() : Panel("expander") {
     A11y().role = "expander";
@@ -46,7 +46,6 @@ void Expander::SetIsExpanded(bool on) {
     if (expanded_ == on) return;
     expanded_ = on;
     SetStateBit(ControlState::Expanded, on);
-    // 还没上过屏（构建期设初值）：直接给到位，别让页面一开就自己弹一下
     if (!ticked_) progress_ = on ? 1.f : 0.f;
     Invalidate();
 }
@@ -94,18 +93,15 @@ void Expander::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
 
     const float headH = headerH_;
     const bool dis = Disabled();
-    // header 的悬停/按下走基类的连续量：鼠标扫过时是一层浮上来的浅底，不是硬切
     const float hovT = HoverT();
     const float prsT = PressT();
     if (!dis && hovT > 0.01f) {
         Color fill = hoverColor_.WithAlpha(hoverColor_.a * hovT);
         if (prsT > 0.01f) fill = fill.Mix(strokeColor_, 0.35f * prsT);
-        // 圆角用同一个半径，视觉上就是"标题行发亮"
         dl.FillRound(Rect(rect_.x, rect_.y, rect_.w, headH), radius_, fill);
     }
     dl.StrokeRound(rect_, radius_, 1.f, strokeColor_);
 
-    // 标题
     const float titleW = (std::max)(0.f, rect_.w - kTitleX - kChevronRight - 24.f);
     if (!header_.empty() && titleW > 0.f && rect_.h > 0.f) {
         const uint32_t h = renderer.AddText(header_, titleSpec_, titleW);
@@ -114,7 +110,6 @@ void Expander::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
                 dis ? disabledColor_ : textColor_);
     }
 
-    // chevron：折叠指右（-90°），展开指下（0°）
     {
         const float cx = rect_.R() - kChevronRight;
         const float cy = rect_.y + headH * 0.5f;
@@ -126,7 +121,6 @@ void Expander::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
         dl.PopTransform();
     }
 
-    // 内容：按当前展开高度裁一刀，展开动画就是"露出更多"
     const float viewH = contentH_ * progress_;
     if (content_ && viewH > 0.5f) {
         const Rect clip(rect_.x, rect_.y + headH, rect_.w, viewH);
@@ -148,7 +142,6 @@ bool Expander::Tick(float dt) {
         progress_ += (target - progress_) * k;
         if (std::fabs(progress_ - target) < 0.004f) progress_ = target;
         moved = true;
-        // 高度变了，父容器得让位：立刻请它按新尺寸重排一遍
         RequestParentLayout();
     }
     return moved;
@@ -215,4 +208,4 @@ void Expander::OnPointerLeave() {
     if (content_) content_->OnPointerLeave();
 }
 
-} // namespace xgui
+}

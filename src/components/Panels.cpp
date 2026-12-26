@@ -12,15 +12,12 @@
 
 namespace xgui {
 
-// ============================ Grid ============================
-
 Grid::Grid() : Panel("grid") {}
 
 std::vector<Grid::Track> Grid::Parse(const std::string& spec) {
     std::vector<Track> out;
     std::string cur;
     auto flush = [&] {
-        // 去掉空白
         std::string t;
         for (char ch : cur)
             if (!std::isspace((unsigned char)ch)) t.push_back(ch);
@@ -70,7 +67,6 @@ void Grid::SetCell(Control* c, int row, int col, int rowSpan, int colSpan) {
     cell.colSpan = (std::max)(1, colSpan);
     cells_[c] = cell;
 
-    // 子控件落在未声明的行列上：自动把轨道补齐，省得调用方先数格子
     if (cell.row + cell.rowSpan > (int)rows_.size())
         rows_.resize((size_t)(cell.row + cell.rowSpan), Track{ TrackKind::Auto, 0.f, 0.f });
     if (cell.col + cell.colSpan > (int)cols_.size())
@@ -82,7 +78,7 @@ void Grid::SetColumnSize(int i, float minW, float maxW) {
     if (i < 0) return;
     if ((int)cols_.size() <= i) cols_.resize((size_t)i + 1, Track{ TrackKind::Auto, 0.f, 0.f });
     cols_[(size_t)i].minV = (std::max)(0.f, minW);
-    cols_[(size_t)i].maxV = maxW;   // <= 0 表示不限
+    cols_[(size_t)i].maxV = maxW;  // <= 0 表示不限
     Invalidate();
 }
 
@@ -160,7 +156,6 @@ void Grid::SolveAxis(std::vector<Track>& tracks, float available, bool horizonta
                 const float share = remaining * t.value / weightSum;
                 const float v = clampT(t, share);
                 if (v != share) {
-                    // 被夹住的当场定死，剩下的人分剩下的
                     t.actual = v;
                     consumed += v;
                     clampedAny = true;
@@ -209,7 +204,6 @@ void Grid::SolveAxis(std::vector<Track>& tracks, float available, bool horizonta
 }
 
 Size Grid::MeasureCore(const Size& available, Renderer* renderer) {
-    // 第一遍：按无限空间量，拿到"内容想要多宽"，用来解 auto 列
     for (Control* c : Children()) ChildMeasure(c, Size{ 1e6f, 1e6f }, renderer);
     SolveAxis(cols_, available.w, true);
 
@@ -237,7 +231,6 @@ Size Grid::MeasureCore(const Size& available, Renderer* renderer) {
 }
 
 void Grid::ArrangeCore(const Rect& inner) {
-    // Arrange 阶段可能换了个尺寸，轨道要按新尺寸重解一次（不再量子控件）
     SolveAxis(cols_, inner.w, true);
     SolveAxis(rows_, inner.h, false);
 
@@ -261,14 +254,12 @@ void Grid::ArrangeCore(const Rect& inner) {
         const int col = (std::min)(cell.col, (int)cols_.size() - 1);
         if (r < 0 || col < 0) continue;
 
-        // 跨行跨列：把跨过的轨道连同 gap 一起算进宽高
         float cw = 0.f, ch = 0.f;
         const int cEnd = (std::min)(col + cell.colSpan, (int)cols_.size());
         const int rEnd = (std::min)(r + cell.rowSpan, (int)rows_.size());
         for (int i = col; i < cEnd; ++i) cw += cols_[(size_t)i].actual + (i + 1 < cEnd ? gapH_ : 0.f);
         for (int i = r; i < rEnd; ++i) ch += rows_[(size_t)i].actual + (i + 1 < rEnd ? gapV_ : 0.f);
         if (noStretch_.count(c)) {
-            // 按自己的期望尺寸摆在格子左上，别拉满
             const Size d = DesiredOf(c);
             cw = (std::min)(cw, (std::max)(0.f, d.w));
             ch = (std::min)(ch, (std::max)(0.f, d.h));
@@ -276,8 +267,6 @@ void Grid::ArrangeCore(const Rect& inner) {
         c->Arrange(Rect(xs[(size_t)col], ys[(size_t)r], cw, ch));
     }
 }
-
-// ============================ WrapPanel ============================
 
 WrapPanel::WrapPanel() : Panel("wrappanel") {}
 
@@ -291,10 +280,10 @@ Size WrapPanel::MeasureCore(const Size& available, Renderer* renderer) {
     const float limit = horizontal ? available.w : available.h;
     const bool bounded = limit > 0.f && limit < 1e5f;
 
-    float lineMain = 0.f;   // 当前行的主轴长度
+    float lineMain = 0.f;  // 当前行的主轴长度
     float lineCross = 0.f;  // 当前行的交叉轴最大
     float totalMain = 0.f;  // 主轴方向的占用（列数方向）
-    float totalCross = 0.f; // 交叉轴方向的占用（行数方向）
+    float totalCross = 0.f;  // 交叉轴方向的占用（行数方向）
     int count = 0;
 
     for (Control* c : kids) {
@@ -327,7 +316,7 @@ void WrapPanel::ArrangeCore(const Rect& inner) {
     const float limit = horizontal ? inner.w : inner.h;
     const bool bounded = limit > 0.f && limit < 1e5f;
 
-    float mainPos = horizontal ? inner.x : inner.y;   // 当前行内的推进
+    float mainPos = horizontal ? inner.x : inner.y;  // 当前行内的推进
     float crossPos = horizontal ? inner.y : inner.x;  // 当前行的起点
     float lineCross = 0.f;
     int count = 0;
@@ -355,8 +344,6 @@ void WrapPanel::ArrangeCore(const Rect& inner) {
         ++count;
     }
 }
-
-// ============================ Canvas ============================
 
 Canvas::Canvas() : Panel("canvas") {}
 
@@ -407,8 +394,6 @@ void Canvas::ArrangeCore(const Rect& inner) {
     }
 }
 
-// ============================ Viewbox ============================
-
 Viewbox::Viewbox() : Panel("viewbox") {}
 
 Size Viewbox::MeasureCore(const Size& available, Renderer* renderer) {
@@ -421,9 +406,6 @@ Size Viewbox::MeasureCore(const Size& available, Renderer* renderer) {
         return r;
     };
     Rect nat = measureInto(Size{ 1e6f, 1e6f });
-    // 有一类子控件（换行文本、垂直 StackPanel 里的撑满项）会把"无限可用"原样
-    // 当成自己的宽高报回来——1e6 不是它的自然尺寸。这种情况换一个有界宽再量一次，
-    // 让它按容器宽折行；否则自然尺寸是 1e6，缩放算出来接近 0，内容直接消失。
     if (nat.w >= 1e5f || nat.h >= 1e5f) {
         const Size bound{ available.w < 1e5f && available.w > 0.f ? available.w : 640.f,
                           available.h < 1e5f && available.h > 0.f ? available.h : 480.f };
@@ -445,8 +427,6 @@ Size Viewbox::MeasureCore(const Size& available, Renderer* renderer) {
     case Stretch::Uniform:
     case Stretch::UniformToFill: {
         if (!bounded) return Size{ nw, nh };
-        // Measure 阶段只缩不放：塞在 StackPanel 里时按原尺寸占位，
-        // 真给了一个定死的格子，Arrange 再按格子放大
         const float s = (std::min)(1.f, (std::min)(available.w / nw, available.h / nh));
         return Size{ nw * s, nh * s };
     }
@@ -482,14 +462,12 @@ void Viewbox::ArrangeCore(const Rect& inner) {
     if (scaleX_ < 0.001f) scaleX_ = 0.001f;
     if (scaleY_ < 0.001f) scaleY_ = 0.001f;
 
-    // 子控件按原始尺寸排，屏幕位置由 Paint 的变换算
     const Rect nat(0.f, 0.f, natural_.w, natural_.h);
     for (Control* c : Children()) c->Arrange(nat);
 }
 
 void Viewbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     if (rect_.Empty() || natural_.Empty()) return;
-    // 卡片底照画：Viewbox 常常当"缩略图框"用，自己得有底和描边
     if (Card()) {
         dl.FillRound(rect_, 8.f, style.ColorOf("surface.overlay", Color::Hex(0xFFFFFFFF)));
         dl.StrokeRound(rect_, 8.f, 1.f, style.ColorOf("stroke.subtle", Color::Hex(0xFFE0E0E0)));
@@ -502,7 +480,6 @@ void Viewbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style
     const float dx = inner.x + (inner.w - dw) * 0.5f;
     const float dy = inner.y + (inner.h - dh) * 0.5f;
 
-    // 先裁（裁的是屏幕上的内容区，压栈时还没变换，所以不受缩放影响）
     dl.PushClip(inner);
     // 平移量要除以缩放：命令是 s*(p + d)，展开后 s*p + s*d，正好等于 s*p + (dx - s*nat.x)
     dl.PushTranslate(dx / scaleX_ - natural_.x, dy / scaleY_ - natural_.y);
@@ -520,8 +497,6 @@ Rect Viewbox::DamageBounds(const Renderer&) const {
     return rect_.Inflate(2.f);
 }
 
-// ============================ MasonryPanel ============================
-
 MasonryPanel::MasonryPanel() : Panel("masonry") {}
 
 int MasonryPanel::ColsFor(float availW) const {
@@ -530,7 +505,6 @@ int MasonryPanel::ColsFor(float availW) const {
         const int n = (int)std::floor((availW + gapH_) / (colW_ + gapH_));
         return (std::max)(1, n);
     }
-    // 两个都没给：按 220 一列估，至少一列
     const int n = (int)std::floor((availW + gapH_) / (220.f + gapH_));
     return (std::max)(1, n);
 }
@@ -557,7 +531,7 @@ Size MasonryPanel::MeasureCore(const Size& available, Renderer* renderer) {
     }
     float maxH = 0.f;
     for (float h : heights) maxH = (std::max)(maxH, h);
-    if (maxH > 0.f) maxH -= gapV_;   // 最后一格后面不该留 gap
+    if (maxH > 0.f) maxH -= gapV_;  // 最后一格后面不该留 gap
 
     return Size{ cw * (float)cols + gapH_ * (float)(cols - 1), maxH };
 }
@@ -582,14 +556,11 @@ void MasonryPanel::ArrangeCore(const Rect& inner) {
     }
 }
 
-// ============================ FlexPanel ============================
-
 FlexPanel::FlexPanel() : Panel("flex") {}
 
 void FlexPanel::MeasureOne(Control* c, Renderer* renderer) {
     if (!c) return;
     const bool row = dir_ == Direction::Row;
-    // 主轴给无限、交叉轴给无限：先拿"内容想要多大"，grow 后面再分
     ChildMeasure(c, Size{ 1e6f, 1e6f }, renderer);
     (void)row;
 }
@@ -674,7 +645,6 @@ void FlexPanel::ArrangeCore(const Rect& inner) {
     // 交叉轴：Stretch 时每个子项撑满行高，否则按自己的尺寸对齐
     float crossPos = row ? inner.y : inner.x;
     for (Line& ln : lines_) {
-        // justify：主轴剩余空间怎么分
         float lead = 0.f, between = gapMain_;
         if (justify_ == Justify::Center) lead = (availMain - ln.mainSum) * 0.5f;
         else if (justify_ == Justify::End) lead = availMain - ln.mainSum;
@@ -706,4 +676,4 @@ void FlexPanel::ArrangeCore(const Rect& inner) {
     }
 }
 
-} // namespace xgui
+}

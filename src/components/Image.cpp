@@ -9,8 +9,6 @@
 
 namespace xgui {
 
-// ---------------------------------------------------------------- Border
-
 Border::Border() : Control("border") {
     A11y().role = "group";
 }
@@ -27,7 +25,6 @@ void Border::OnStyleChanged() {
 
 Size Border::Measure(const Size& available, Renderer* r) {
     (void)r;
-    // 没有内容时退回一个最小的空壳
     float w = (std::min)(available.w, 120.f);
     float h = (std::min)(available.h, 40.f);
     return Size{ w, h };
@@ -42,8 +39,6 @@ void Border::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
         dl.StrokeRound(rect_, r, thickness_, stroke_);
     }
 }
-
-// ---------------------------------------------------------------- Image
 
 Image::Image() : Control("image") {}
 
@@ -61,11 +56,10 @@ void Image::OnStyleChanged() {
     placeholderBg_ = s.ColorOf("image.placeholder.bg", Color::Hex(0xFFEDEDED));
     placeholderFg_ = s.ColorOf("image.placeholder.fg", Color::Hex(0xFF8A8A8A));
     iconFile_ = s.TextOf("icon.file.regular", L"icons.ttf");
-    if (placeholderGlyph_ == 0) placeholderGlyph_ = 62601;   // image_24_regular
+    if (placeholderGlyph_ == 0) placeholderGlyph_ = 62601;  // image_24_regular
 }
 
 Size Image::Measure(const Size& available, Renderer* renderer) {
-    // 拿到真实尺寸之前，先占一个 16:9 的位
     float w = imgW_ > 0.f ? imgW_ : 160.f;
     float h = imgH_ > 0.f ? imgH_ : 90.f;
     if (w > available.w) { h *= available.w / w; w = available.w; }
@@ -78,7 +72,6 @@ void Image::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     if (rect_.Empty()) return;
     const float r = EffectiveRadius(radius_, rect_.w, rect_.h);
 
-    // 懒加载：路径在第一次绘制时解码，之后只查句柄
     if (handle_ == 0xFFFFFFFFu && !tried_ && !path_.empty()) {
         tried_ = true;
         handle_ = renderer.AddImageFile(path_);
@@ -86,7 +79,6 @@ void Image::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     }
 
     if (handle_ == 0xFFFFFFFFu || imgW_ <= 0.f || imgH_ <= 0.f) {
-        // 占位：灰底 + 图片图标，别让布局塌成空白
         dl.FillRound(rect_, r, placeholderBg_);
         TextSpec g;
         g.family = renderer.FamilyOfFile(iconFile_);
@@ -131,4 +123,4 @@ void Image::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     dl.PopClip();
 }
 
-} // namespace xgui
+}

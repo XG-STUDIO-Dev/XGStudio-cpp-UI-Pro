@@ -80,7 +80,6 @@ void AppBarButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
     if (bg.a > 0.f) dl.FillRound(rect_, r, bg);
     if (foc) dl.StrokeRound(rect_.Inflate(2.f), r + 2.f, 2.f, focusRing_);
 
-    // 图标字体
     std::wstring iconFamily;
     if (glyph_) {
         const std::wstring& reg = renderer.FamilyOfFile(iconFileRegular_);
@@ -127,7 +126,6 @@ void AppBarButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
     float y = rect_.y + (rect_.h - contentH) * 0.5f;
 
     if (gh) {
-        // 图标按字形实际宽度居中，别用字号硬占位——ink 只有 0.75em
         dl.Text(gh, Rect(rect_.x + (rect_.w - gb.w) * 0.5f, y, gb.w, gb.h), fg);
         y += gb.h + gap_;
     }
@@ -135,8 +133,6 @@ void AppBarButton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
         dl.Text(th, Rect(rect_.x + (rect_.w - tb.w) * 0.5f, y, tb.w + 1.f, tb.h), fg);
     }
 }
-
-// ---------------------------------------------------------------- Toggle
 
 AppBarToggleButton::AppBarToggleButton() : AppBarButton() {
     A11y().role = "checkbox";
@@ -149,8 +145,6 @@ void AppBarToggleButton::OnActivate() {
     FirePress();
     if (onToggle_) onToggle_(on);
 }
-
-// ---------------------------------------------------------------- Separator
 
 AppBarSeparator::AppBarSeparator() : Control("appbarseparator") {}
 
@@ -169,8 +163,8 @@ Size AppBarSeparator::Measure(const Size& available, Renderer* r) {
 void AppBarSeparator::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     (void)renderer;
     if (rect_.Empty()) return;
-    float x = std::floor(rect_.x + rect_.w * 0.5f) + 0.5f;   // 1px 落在像素中心
+    float x = std::floor(rect_.x + rect_.w * 0.5f) + 0.5f;  // 1px 落在像素中心
     dl.FillRect(Rect(x, rect_.y, thick_, rect_.h), color_);
 }
 
-} // namespace xgui
+}

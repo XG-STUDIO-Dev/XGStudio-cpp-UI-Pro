@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Skeleton：占位骨架块。呼吸（shimmer）用亮度脉动近似，不需要渐变笔刷。
 
 #pragma once
 
@@ -19,7 +17,7 @@ public:
 
     Size Measure(const Size& available, Renderer* renderer) override;
     void Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) override;
-    bool Tick(float dt) override;      // 呼吸时返回 true，宿主据此重绘
+    bool Tick(float dt) override;  // 呼吸时返回 true，宿主据此重绘
     void OnStyleChanged() override;
 
 private:
@@ -33,4 +31,4 @@ private:
     float speed_ = 1.1f;
 };
 
-} // namespace xgui
+}

@@ -1,13 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 虚拟化列表：只有"看得见的那几行"存在对象，滚动时按槽位复用。
-//
-// 一万行和十行的开销是一样的——不建控件树、不遍历数据，只对可见区间
-// 做一次线性扫描。槽位（Slot）缓存每行的文本句柄，滚出视口不销毁，
-// 下一个进来的行直接改写它的 index 和文本。
-//
-// 数据来源全部是回调（index -> 文本），列表不认识你的数据结构。
 
 #pragma once
 
@@ -37,9 +29,7 @@ public:
     void SetSelected(int i);
     int Selected() const { return selected_; }
 
-    // 当前实际存在的行对象数量。虚拟化的验收指标：这个数不随总行数增长。
     int LiveRows() const { return (int)slots_.size(); }
-    // 最近一帧真正画出来的区间，调试/状态栏用
     int LastFirst() const { return lastFirst_; }
     int LastLast() const { return lastLast_; }
 
@@ -63,7 +53,7 @@ private:
     };
 
     Slot& SlotFor(int index, Renderer& r, const TextSpec& ts, const TextSpec& ss, const TextSpec& ns);
-    Rect Viewport() const;          // 内容坐标系里可见的那一段
+    Rect Viewport() const;  // 内容坐标系里可见的那一段
     int IndexAt(const Point& p) const;
     void EnsureSlots(int need);
 
@@ -73,7 +63,6 @@ private:
     int hover_ = -1;
     int lastFirst_ = 0;
     int lastLast_ = 0;
-    // 文本句柄的代号：Renderer 清缓存后句柄会重号，缓存整体作废
     uint32_t textEpoch_ = 0;
 
     std::function<std::wstring(int)> title_;
@@ -90,4 +79,4 @@ private:
     Color numColor_;
 };
 
-} // namespace xgui
+}

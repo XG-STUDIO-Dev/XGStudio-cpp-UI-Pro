@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Border / Image。Border 是"背景 + 描边 + 圆角 + 内边距"的装饰壳；
-// Image 按 Stretch 四种模式把位图铺进给定矩形，圆角用蒙版裁。
 
 #pragma once
 
@@ -21,7 +18,6 @@ public:
     void SetStroke(const Color& c) { stroke_ = c; strokeFromToken_ = false; }
     void SetStrokeThickness(float px) { thickness_ = px; }
     void SetRadius(float px) { radius_ = px; }
-    // 内边距：宿主拿它算子内容的位置（本库没有父子布局，这里只提供信息）
     void SetPadding(float h, float v) { padH_ = h; padV_ = v; }
     float PaddingH() const { return padH_; }
     float PaddingV() const { return padV_; }
@@ -50,12 +46,10 @@ public:
 
     Image();
 
-    // 路径按渲染器的图片缓存解析，同一个文件只会解码一次
     void SetSource(std::wstring path);
     const std::wstring& Source() const { return path_; }
     void SetStretch(Stretch s) { stretch_ = s; }
     void SetRadius(float px) { radius_ = px; }
-    // 外部已解码好的句柄（自绘缩略图、图标位图）
     void SetHandle(uint32_t handle) { handle_ = handle; }
 
     Size Measure(const Size& available, Renderer* renderer) override;
@@ -74,4 +68,4 @@ private:
     std::wstring iconFile_;
 };
 
-} // namespace xgui
+}

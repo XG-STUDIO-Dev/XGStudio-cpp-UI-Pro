@@ -100,19 +100,16 @@ void Nav::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     iconSpec.align = 1;
 
     const bool dis = Disabled();
-    // 悬停底色跟着"鼠标在不在控件里"淡入淡出；行与行之间还是立刻跟手
     const float hovT = HoverT();
 
     for (size_t i = 0; i < items_.size(); ++i) {
         float y = rect_.y + padY_ + (float)i * itemH_;
-        // 照 Win11 NavigationView：选中底从导航栏左缘贴边起，右边留一个 padX
         Rect row(rect_.x, y, rect_.w - padX_, itemH_ - 2.f);
         bool sel = (int)i == selected_;
         bool hovered = (int)i == hot_;
 
         if (sel) {
             dl.FillRound(row, radius_, itemSelected_);
-            // 选中竖条：3x16 圆角条，垂直居中贴在左缘
             const float barH = 16.f;
             dl.FillRound(Rect(row.x, row.CY() - barH * 0.5f, barW_, barH), barW_ * 0.5f,
                          barColor_);
@@ -135,11 +132,10 @@ void Nav::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
         Rect tb = renderer.TextBounds(th);
         dl.Text(th, Rect(x, detail::CenterY(row, tb.h), tb.w + 1.f, tb.h), fg);
 
-        // 键盘导航进来时，焦点落在"当前选中行"上，环只包这一行
         if (sel && HasState(ControlState::Focused) && FocusVisible()) {
             dl.StrokeRound(row.Inflate(1.f), radius_ + 1.f, 2.f, focusRing_);
         }
     }
 }
 
-} // namespace xgui
+}

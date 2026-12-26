@@ -86,7 +86,6 @@ void Checkbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     Rect box(rect_.x, rect_.y + (rect_.h - boxSize_) * 0.5f, boxSize_, boxSize_);
     float r = EffectiveRadius(radius_, box.w, box.h);
 
-    // 底色先按悬停/按下混，再按勾选进度染成实心色
     float hovT = dis ? 0.f : HoverT();
     float prsT = dis ? 0.f : PressT();
     Color bg = dis ? boxBgDisabled_ : Blend(boxBg_, boxBgHover_, boxBgPressed_, hovT, prsT);
@@ -99,7 +98,6 @@ void Checkbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     if (bg.a > 0.f) dl.FillRound(box, r, bg);
     dl.StrokeRound(box, r, 1.f, bd);
 
-    // 勾/横杠按勾选进度淡入淡出，不用缩短线段——反选时缩短看着像卡带
     const Color mark = checkColor_.WithAlpha(checkColor_.a * (dis ? 0.45f : ckT));
     if (indeterminate_) {
         float cy = box.y + box.h * 0.5f;
@@ -126,4 +124,4 @@ void Checkbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     }
 }
 
-} // namespace xgui
+}

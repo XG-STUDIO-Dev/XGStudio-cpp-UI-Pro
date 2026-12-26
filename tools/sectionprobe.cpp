@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// SectionPage 离屏自检：不创建窗口，量一页 40 段的 section 列表，
-// 在顶部、中段、末尾各画一帧 PNG，并打印实例数（虚拟化的唯一硬指标）。
 
 #include "xgui/Renderer.h"
 #include "xgui/Theme.h"
@@ -98,8 +95,6 @@ int wmain() {
                 std::fabs((by - sy) - page.Offset()) < 0.5f ? L"ok" : L"BAD");
     }
 
-    // 帧耗时：固定在中段跑，paint（布局 + 提交命令）与 draw（D2D 光栅）分开统计。
-    // 单看平均值会被系统抖动带偏，这里取中位数。
     {
         std::vector<double> paintMs, drawMs;
         for (int i = 0; i < 300; ++i) {

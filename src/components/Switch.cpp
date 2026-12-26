@@ -91,7 +91,6 @@ void Switch::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     dl.FillRound(bar, bar.h * 0.5f, track);
     dl.StrokeRound(bar, bar.h * 0.5f, 1.f, dis ? Color::Hex(0xFFD6D6D6) : (on ? borderOn_ : borderOff_));
 
-    // 滑块：左右留 3 的内边距
     float pad = 3.f;
     float r = (std::min)(thumbR_, bar.h * 0.5f - pad);
     float x0 = bar.x + pad + r;
@@ -106,4 +105,4 @@ void Switch::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     }
 }
 
-} // namespace xgui
+}

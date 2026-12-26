@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 增量重绘自检：逐帧对比"只画脏区"与"整帧重画"，要求逐像素一致。
-// 这是脏区 + layer 架构的正确性底线——不一致就说明有内容没被重画或被多画了一次。
 
 #include "xgui/Control.h"
 #include "xgui/Renderer.h"
@@ -67,7 +64,6 @@ void Paint(const Rect& dirty) {
 struct DiffResult {
     size_t pixels = 0;
     int l = 1 << 30, t = 1 << 30, r = -1, b = -1;
-    // 头几个差异点的样本，方便直接看出是哪类内容对不上
     int ns = 0;
     int sx[6] = {}, sy[6] = {};
     uint8_t va[6][4] = {}, vb[6][4] = {};
@@ -102,7 +98,7 @@ DiffResult Compare(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b,
     return d;
 }
 
-} // namespace
+}
 
 int main(int argc, char** argv) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -174,7 +170,6 @@ int main(int argc, char** argv) {
 
         s.r.ReadPixels(&inc, &iw, &ih);
 
-        // 同一状态整帧重画，作为基准
         s.r.InvalidateAll();
         Paint(s.r.ClientRect());
         s.r.ReadPixels(&ref, &iw, &ih);

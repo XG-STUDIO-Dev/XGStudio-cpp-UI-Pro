@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Radio：20 圆 + 选中内点。互斥由调用方（组容器或 demo）负责。
 
 #pragma once
 
@@ -20,7 +18,6 @@ public:
     void SetLabel(std::wstring t) { label_ = std::move(t); }
     void SetChecked(bool on) { SetStateBit(ControlState::Checked, on); }
     bool Checked() const { return HasState(ControlState::Checked); }
-    // 点击已选中的单选按钮不取消，这是规范行为
     void SetOnSelect(std::function<void()> cb) { onSelect_ = std::move(cb); }
 
     bool Interactive() const override { return !HasState(ControlState::Disabled); }
@@ -49,4 +46,4 @@ private:
     float gap_ = 8.f;
 };
 
-} // namespace xgui
+}

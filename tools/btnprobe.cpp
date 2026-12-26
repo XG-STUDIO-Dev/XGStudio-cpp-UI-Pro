@@ -1,12 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 大按钮离屏探针：不创建窗口，把 Button 摆成几种不合常规的尺寸（高的、宽的、
-// 被挤窄的、字号被调到撑破的），逐张离屏画出来读像素：
-//
-//   1. 内容不许画出按钮矩形——框外必须还是背景色（以前字直接压在按钮外面）；
-//   2. 字号要跟着按钮走——高按钮里的字得比标准档大，否则 96 高里飘一个 14pt。
-// 最后再拼一张总图，肉眼看比例。
 
 #include "xgui/Renderer.h"
 #include "xgui/Theme.h"
@@ -36,10 +29,9 @@ void Check(const char* what, bool ok, const std::wstring& detail = L"") {
 const Color kBg = Color::Hex(0xFFF3F3F3);
 bool g_debugOnce = true;
 
-// 画一个按钮，返回框外"不是背景色"的像素数，以及框内文字的包围盒高度
 struct Shot {
     int outsidePx = 0;
-    float textH = 0.f;     // 框内与底色不同的像素上下跨度
+    float textH = 0.f;  // 框内与底色不同的像素上下跨度
     float textW = 0.f;
 };
 
@@ -61,8 +53,6 @@ Shot RenderButton(Renderer& r, const Theme& theme, const wchar_t* text, const ch
     Shot out;
     if (!r.ReadPixels(&px, &pw, &ph) || pw <= 0) return out;
 
-    // 框外：任何和背景色差超过 3 级的像素都算漏出去了（Color 分量是 0..1 浮点，
-    // 读回来是 BGRA，所以 p[0]=B、p[1]=G、p[2]=R）
     const int rB = (int)std::lround(kBg.b * 255.f);
     const int rG = (int)std::lround(kBg.g * 255.f);
     const int rR = (int)std::lround(kBg.r * 255.f);
@@ -103,7 +93,7 @@ Shot RenderButton(Renderer& r, const Theme& theme, const wchar_t* text, const ch
     return out;
 }
 
-} // namespace
+}
 
 int wmain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -144,7 +134,6 @@ int wmain() {
         Check((std::string(c.name) + " 有字").c_str(), s.textH > 0.f);
     }
 
-    // 字号适配：64 高的按钮里，字要比 32 高那档明显大
     {
         const float h32 = RenderButton(r, theme, L"主按钮", "primary", 112.f, 32.f).textH;
         const float h64 = RenderButton(r, theme, L"主按钮", "primary", 180.f, 64.f).textH;
@@ -154,7 +143,6 @@ int wmain() {
         Check("96 高字号放大", h96 > h32 + 3.f, L"96=" + std::to_wstring((int)h96));
     }
 
-    // 再出一张总图：断言只能证明"没出框"，比例好不好看还得眼睛判
     {
         Renderer sheet;
         if (sheet.InitOffscreen(760, 520, 96.f)) {

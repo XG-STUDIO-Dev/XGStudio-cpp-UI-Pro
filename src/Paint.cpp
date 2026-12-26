@@ -16,10 +16,8 @@ namespace xgui {
 
 namespace {
 
-// 位图图集边长，uv 归一化用（与 RenderCore::kImageSide 一致）
 constexpr float kImageSideNorm = 2048.f;
 
-// 2×3 仿射：x' = a*x + c*y + e, y' = b*x + d*y + f
 struct XF {
     float a = 1.f, b = 0.f, c = 0.f, d = 1.f, e = 0.f, f = 0.f;
 
@@ -38,7 +36,6 @@ struct XF {
         return true;
     }
 
-    // 内容尺寸 → 屏幕尺寸的平均缩放（只用来算抗锯齿与字号，不做精确映射）
     float UniformScale() const {
         const float sx = std::sqrt(a * a + b * b);
         const float sy = std::sqrt(c * c + d * d);
@@ -53,7 +50,6 @@ Rect TransformRect(const Rect& r, const XF& m) {
                       (std::max)(p0.x, p1.x), (std::max)(p0.y, p1.y));
 }
 
-// 描边吸到设备像素中心：奇数宽（1px）的边界落在 X.5，偶数宽落在 X.0。
 inline float SnapEdge(float v, float sc, bool oddPx) {
     float d = v * sc;
     return (oddPx ? (std::floor(d) + 0.5f) : std::round(d)) / sc;
@@ -67,11 +63,10 @@ void Premultiply(const Color& c, float* out) {
 }
 
 struct ClipState {
-    Rect rect;          // 屏幕 DIP；空表示不裁
+    Rect rect;  // 屏幕 DIP；空表示不裁
     float radius = 0.f;
 };
 
-// 文字：把布局里的字形逐个变成实例
 struct GlyphSink : IDWriteTextRenderer {
     RenderCore* core = nullptr;
     std::vector<Inst>* out = nullptr;
@@ -182,7 +177,7 @@ struct GlyphSink : IDWriteTextRenderer {
     }
 };
 
-} // namespace
+}
 
 void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
     if (!core_) return;
@@ -240,7 +235,6 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
             s.d = sy;
             s.e = px - sx * px;
             s.f = py - sy * py;
-            // newM = S * cur
             XF n;
             n.a = s.a * cur.a;
             n.b = s.b * cur.a + s.d * cur.b;
@@ -321,7 +315,6 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
         case Op::FillRect: {
             float x0 = k.f[0], y0 = k.f[1];
             float x1 = k.f[0] + k.f[2], y1 = k.f[1] + k.f[3];
-            // 线状填充（分隔线、进度条、底边）吸到设备像素边界，和描边用同一套吸附
             const float minSide = (std::min)(k.f[2], k.f[3]);
             if (minSide > 0.f && minSide <= 1.5f && k.f[2] > 0.f && k.f[3] > 0.f) {
                 x0 = std::round(x0 * sc) / sc;
@@ -387,7 +380,6 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
                 if (L.color.a <= 0.f) continue;
                 const float pad = (std::max)(0.5f, L.sigma * 2.f);
                 Inst it;
-                // 形状按 offset 挪，模糊半径交给着色器
                 it.rect[0] = k.f[0] + L.dx - pad;
                 it.rect[1] = k.f[1] + L.dy - pad;
                 it.rect[2] = k.f[2] + pad * 2.f;
@@ -436,9 +428,6 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
                 }
             }
             Inst it;
-            // rect 存包围盒，起点放 uv.zw：实例的 quad 只按 rect 外扩，
-            // 宽高为 0 的 rect 会让 4px 的 chevron 只剩起点周围 3×3。
-            // extra 前几位被裁剪和像素尺度占着，只有 uv 的 z/w 还空着。
             it.rect[0] = (std::min)(x0, x1);
             it.rect[1] = (std::min)(y0, y1);
             it.rect[2] = std::fabs(x1 - x0);
@@ -457,14 +446,8 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
         case Op::Underline: {
             const float w = k.f[5] > 0.f ? k.f[5] : 1.f;
             const float rad = k.f[4];
-            // 两端按圆角内缩，免得这条直角线压到外框的圆角上露出来一截
             const float inset = (std::min)(rad * 0.5f, 1.f);
 
-            // 底边这一道不吸整像素了。主体（SDF 圆角矩形描边）是按屏幕位置连续
-            // 算出来的，这条线一旦自己对齐到设备像素，滚动停在非整数位置时就会
-            // 相对主体跳一个像素——看起来是线从按钮下面浮出来，一屏按钮飘出一串
-            // 悬着的深线。直接按内容坐标发一个 w 高的圆角矩形，跟外框走同一套
-            // 抗锯齿，滚到哪儿都严丝合缝。
             const float x = k.f[0] + inset;
             const float width = k.f[2] - inset * 2.f;
             if (width < 1.f || w <= 0.f) break;
@@ -545,7 +528,6 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
             const MaterialSlot* slot = (k.a < materials_.size()) ? &materials_[k.a] : nullptr;
 
             if (spec && slot && slot->baked && spec->kind != MaterialKind::Solid) {
-                // Mica 与 Acrylic 各有一张纹理，但铺法一样：uv 就是屏幕 DIP 占客户区的比例
                 const Rect region = slot->region;
                 if (!region.Empty()) {
                     const Rect hit = dest.Intersect(region);
@@ -599,8 +581,7 @@ void Renderer::ExecuteCmds(const DrawList& list, const Rect& clip) {
         }
     }
 
-    // 容错：调用方少写了 Pop，把栈清干净（不影响已提交的实例）
     (void)layerStack;
 }
 
-} // namespace xgui
+}

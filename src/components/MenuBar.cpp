@@ -20,7 +20,6 @@ MenuBar::MenuBar() : Control("menubar") {
 }
 
 MenuBar::~MenuBar() {
-    // 先把回调摘掉：Close() 会走 onClosed，那时候 this 已经在析构里了
     if (menu_) {
         menu_->SetOnClosed(nullptr);
         menu_->Close();
@@ -68,7 +67,6 @@ Size MenuBar::Measure(const Size& available, Renderer* renderer) {
         w += items_[i].textW + padX_ * 2.f;
         if (i + 1 < items_.size()) w += gap_;
     }
-    // 没量到（renderer 为空）时先按字号估一个，别返回 0 让父容器以为没有内容
     if (w <= 0.f && !items_.empty()) w = (float)items_.size() * 64.f;
     const float h = available.h > 0.f ? (std::min)(h_, available.h) : h_;
     return Size{ available.w > 0.f ? (std::min)(w, available.w) : w, h };
@@ -104,14 +102,12 @@ void MenuBar::OpenItem(int i) {
     if (i < 0 || i >= (int)items_.size()) return;
     if (open_ == i && menu_) return;
 
-    // 换菜单就地换：菜单栏切换本来就是瞬切，不给旧的播退场
     menu_.reset();
     open_ = -1;
 
     menu_ = std::make_unique<Menu>();
     if (items_[(size_t)i].fill) items_[(size_t)i].fill(*menu_);
     menu_->SetOwner(this);
-    // 锚点用客户区坐标：本控件在页面里是绝对坐标，项矩形再加一次控件原点
     const Rect ir = items_[(size_t)i].r;
     menu_->SetAnchor(Rect(ir.x, rect_.y, ir.w, rect_.h));
     menu_->SetPlacement(0);
@@ -160,7 +156,6 @@ void MenuBar::OnPointerMove(const Point& p) {
         hot_ = i;
         Invalidate();
     }
-    // 菜单开着时横向换项：直接换菜单，不用再点一下
     if (open_ >= 0 && i >= 0 && i != open_) OpenItem(i);
 }
 
@@ -202,8 +197,7 @@ void MenuBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
 }
 
 Rect MenuBar::DamageBounds(const Renderer&) const {
-    // 下拉菜单是独立浮层，脏区只算自己这一条
     return rect_;
 }
 
-} // namespace xgui
+}

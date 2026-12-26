@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 下拉框：收起来是 Fluent Dropdown 的 outline 输入框，点开在下方挂 Listbox 浮层。
-// 键盘：上下直接换选项（不用展开），Alt+Down 展开，回车落定。
 
 #pragma once
 
@@ -33,7 +30,6 @@ public:
     void SetPlaceholder(std::wstring t) { placeholder_ = std::move(t); }
     void SetOnChange(std::function<void(int)> cb) { onChange_ = std::move(cb); }
 
-    // 箭头、勾选图标由调用方喂（图标字体因平台而异）
     void SetGlyphs(uint32_t chevron, uint32_t check) { chevron_ = chevron; check_ = check; }
 
     Size Measure(const Size& available, Renderer* renderer) override;
@@ -71,4 +67,4 @@ private:
     std::function<void(int)> onChange_;
 };
 
-} // namespace xgui
+}

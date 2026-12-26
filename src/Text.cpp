@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 文本：DirectWrite 格式/布局缓存。句柄即索引，绘制时零字符串构造。
 
 #include "xgui/Renderer.h"
 
@@ -30,7 +28,6 @@ bool Renderer::LoadFontFile(const std::wstring& path) {
     Microsoft::WRL::ComPtr<IDWriteFontCollection1> coll1;
     if (FAILED(f5->CreateFontCollectionFromFontSet(set.Get(), &coll1)) || !coll1) return false;
 
-    // 族名由字体自己给，不猜
     std::wstring family;
     Microsoft::WRL::ComPtr<IDWriteFontFamily> fam;
     if (SUCCEEDED(coll1->GetFontFamily(0, &fam)) && fam) {
@@ -60,7 +57,7 @@ bool Renderer::LoadFontFile(const std::wstring& path) {
     }
     privateFonts_.push_back(PrivateFont{ family, coll1 });
     privateFamily_ = family;
-    formats_.clear();   // 族名可能撞上系统字体，缓存必须重来
+    formats_.clear();  // 族名可能撞上系统字体，缓存必须重来
     return true;
 }
 
@@ -94,14 +91,13 @@ std::wstring FormatKey(const TextSpec& s) {
     return buf;
 }
 
-} // namespace
+}
 
 IDWriteTextFormat* Renderer::Format(const TextSpec& spec) {
     std::wstring key = FormatKey(spec);
     auto it = formats_.find(key);
     if (it != formats_.end()) return it->second.Get();
 
-    // 私有字体集合命中时才传它，其余走系统集合
     IDWriteFontCollection* coll = nullptr;
     for (const PrivateFont& pf : privateFonts_) {
         if (pf.family == spec.family) { coll = pf.coll.Get(); break; }
@@ -238,9 +234,6 @@ Rect Renderer::TextBounds(uint32_t handle) const {
     DWRITE_TEXT_METRICS m = {};
     it->second->GetMetrics(&m);
 
-    // width / widthIncludingTrailingWhitespace 都是 layout 宽（= AddText 传进来的 maxWidth），
-    // 不是文字本身占多宽。居中/右对齐时按它当内容宽会把图标整块推偏。
-    // 单行文本用 caret 两端之差求真实推进宽度。
     float w = m.widthIncludingTrailingWhitespace;
     if (m.lineCount == 1) {
         const UINT32 len = (UINT32)TextLenOfKey(textKeys_[handle - 1]);
@@ -250,7 +243,7 @@ Rect Renderer::TextBounds(uint32_t handle) const {
             DWRITE_HIT_TEST_METRICS hm = {};
             float px = 0.f, py = 0.f;
             if (SUCCEEDED(it->second->HitTestTextPosition(len - 1, TRUE, &px, &py, &hm)))
-                w = px - m.left;   // px 含对齐产生的左偏移，减掉才是文字本身宽度
+                w = px - m.left;  // px 含对齐产生的左偏移，减掉才是文字本身宽度
         }
     }
     return Rect(0.f, 0.f, w, m.height);
@@ -271,8 +264,6 @@ float Renderer::TextCaretX(uint32_t handle, int index) const {
     DWRITE_HIT_TEST_METRICS hm = {};
     float px = 0.f, py = 0.f;
     if (index >= (int)len) {
-        // trailing=TRUE 时 px 已经是最后一个字符的右缘，再 + width 会整整多出一个字宽，
-        // 表现就是"光标永远偏右一格"。
         it->second->HitTestTextPosition(len - 1, TRUE, &px, &py, &hm);
         return base + px;
     }
@@ -296,4 +287,4 @@ int Renderer::TextIndexAt(uint32_t handle, float x) const {
     return idx < 0 ? 0 : (idx > len ? len : idx);
 }
 
-} // namespace xgui
+}

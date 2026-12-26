@@ -44,4 +44,4 @@ void Skeleton::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     dl.FillRound(rect_, (std::min)(radius_, rect_.h * 0.5f), bg_.WithAlpha(a));
 }
 
-} // namespace xgui
+}

@@ -1,9 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 样式快照：控件在主题版本变化时构建一次，之后只读。
-// 键的解析顺序：<组件前缀>.<key> ? "core."<key> ? <key>。
-// 帧内不应该再做字符串查表——控件在 OnStyleChanged 里把值取进自己的 POD 字段。
 
 #pragma once
 
@@ -39,4 +35,4 @@ private:
     uint32_t version_ = 0;
 };
 
-} // namespace xgui
+}

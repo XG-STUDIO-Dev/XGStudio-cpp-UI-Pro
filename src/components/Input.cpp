@@ -44,20 +44,18 @@ void ClipboardWrite(const std::wstring& s) {
         if (void* p = GlobalLock(g)) {
             memcpy(p, s.c_str(), bytes);
             GlobalUnlock(g);
-            SetClipboardData(CF_UNICODETEXT, g);   // 交出去后不能再动 g
+            SetClipboardData(CF_UNICODETEXT, g);  // 交出去后不能再动 g
         }
     }
     CloseClipboard();
 }
 
-} // namespace
+}
 
 Input::Input(const char* name) : Control(name) {
     SetElevationMotion(0.f);
     A11y().role = "textbox";
 }
-
-// ---------------------------------------------------------------- 内容
 
 void Input::SetText(const std::wstring& t) {
     text_ = t;
@@ -99,8 +97,6 @@ void Input::CommitText(const std::wstring& s) {
     composition_.clear();
     InsertText(s);
 }
-
-// ---------------------------------------------------------------- 编辑
 
 std::wstring Input::DisplayText() const {
     if (!password_) return text_;
@@ -177,8 +173,8 @@ void Input::MoveCaretBy(int delta, bool extend, bool byWord) {
     if (byWord && delta != 0) {
         int dir = delta < 0 ? -1 : 1;
         if (dir < 0) {
-            while (i > 0 && !IsWordChar(text_[i - 1])) --i;   // 先跳过空白/标点
-            while (i > 0 && IsWordChar(text_[i - 1])) --i;    // 再跳过整词
+            while (i > 0 && !IsWordChar(text_[i - 1])) --i;  // 先跳过空白/标点
+            while (i > 0 && IsWordChar(text_[i - 1])) --i;  // 再跳过整词
         } else {
             while (i < len && !IsWordChar(text_[i])) ++i;
             while (i < len && IsWordChar(text_[i])) ++i;
@@ -203,13 +199,10 @@ void Input::CopyToClipboard(bool cut) {
 void Input::PasteFromClipboard() {
     std::wstring s = ClipboardRead();
     if (s.empty()) return;
-    // 单行框：换行/制表符一律变成空格
     for (wchar_t& c : s)
         if (c == L'\r' || c == L'\n' || c == L'\t') c = L' ';
     InsertText(s);
 }
-
-// ---------------------------------------------------------------- 测量/布局
 
 void Input::UpdateTextArea() {
     float lx = padX_ + LeadingPad();
@@ -286,8 +279,6 @@ void Input::ScrollToCaret(Renderer& renderer) {
     if (handleWidth_ <= w) scrollX_ = 0.f;
 }
 
-// ---------------------------------------------------------------- 指针
-
 void Input::OnPointerDown(const Point& p) {
     if (HasState(ControlState::Disabled)) return;
     UpdateTextArea();
@@ -308,7 +299,6 @@ void Input::OnPointerDown(const Point& p) {
     if (clickCount_ >= 3) {
         SelectAll();
     } else if (clickCount_ == 2) {
-        // 双击选词
         int len = (int)text_.size();
         int a = idx, b = idx;
         while (a > 0 && IsWordChar(text_[a - 1])) --a;
@@ -335,7 +325,7 @@ void Input::OnPointerMove(const Point& p) {
     if (!dragging_ || !renderer_) return;
     if (!dragArmed_) {
         float dx = p.x - dragStartPos_.x, dy = p.y - dragStartPos_.y;
-        if (dx * dx + dy * dy < 9.f) return;   // 3px 以内当点击，不出选区
+        if (dx * dx + dy * dy < 9.f) return;  // 3px 以内当点击，不出选区
         dragArmed_ = true;
         anchor_ = dragStartIdx_;
     }
@@ -351,8 +341,6 @@ void Input::OnPointerUp(const Point&) {
     dragArmed_ = false;
     if (onCommit_) onCommit_(text_);
 }
-
-// ---------------------------------------------------------------- 键盘
 
 void Input::OnKeyDown(int vk) {
     if (HasState(ControlState::Disabled)) return;
@@ -398,7 +386,7 @@ void Input::OnKeyDown(int vk) {
 
 void Input::OnChar(wchar_t ch) {
     if (HasState(ControlState::Disabled)) return;
-    if (ch < 32 || ch == 127) return;   // 控制字符不落库
+    if (ch < 32 || ch == 127) return;  // 控制字符不落库
     InsertText(std::wstring(1, ch));
 }
 
@@ -412,7 +400,7 @@ bool Input::Tick(float dt) {
         if (!blinkOn_) { blinkOn_ = true; moved = true; }
         return moved;
     }
-    if (Composing()) return moved;      // 组字期间光标常亮，闪烁反而干扰
+    if (Composing()) return moved;  // 组字期间光标常亮，闪烁反而干扰
     bool was = blinkOn_;
     blinkT_ += dt;
     if (blinkT_ >= 0.5f) {
@@ -422,8 +410,6 @@ bool Input::Tick(float dt) {
     if (blinkOn_ != was) moved = true;
     return moved;
 }
-
-// ---------------------------------------------------------------- 绘制
 
 void Input::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     (void)style;
@@ -442,7 +428,6 @@ void Input::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
     dl.FillRound(rect_, radius_, bg);
     dl.StrokeRound(rect_, radius_, 1.f, st);
     if (foT > 0.01f && !dis) {
-        // 底部 accent 线从中心向两端展开，撤焦时反向收回
         float inset = radius_;
         float fullW = (std::max)(0.f, rect_.w - inset * 2.f);
         float w = fullW * foT;
@@ -456,7 +441,6 @@ void Input::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
 
     dl.PushClip(Rect(textArea_.x, textArea_.y, textArea_.w, textArea_.h));
 
-    // 选区在文字下面
     if (HasSelection() && !dis) {
         float x0 = renderer.TextCaretX(h, SelStart());
         float x1 = renderer.TextCaretX(h, SelEnd());
@@ -476,7 +460,6 @@ void Input::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
         dl.Text(h, Rect(textX, textY, textArea_.w, lineH_), dis ? fgDisabled_ : fg_);
     }
 
-    // IME 组字串：画在光标处，底下一条细线
     if (Composing()) {
         float cx = renderer.TextCaretX(h, caret_);
         TextSpec spec;
@@ -495,9 +478,8 @@ void Input::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
 
     dl.PopClip();
 
-    // 供宿主定位 IME 候选窗：客户区坐标
     float cx = renderer.TextCaretX(h, caret_);
     caretRect_ = Rect(textX + cx - scrollX_, textY, 1.f, lineH_);
 }
 
-} // namespace xgui
+}

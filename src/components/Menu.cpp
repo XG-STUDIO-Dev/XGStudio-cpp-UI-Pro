@@ -20,7 +20,7 @@ Menu::Menu() : Popup("menu") {
     TabIndex = -1;
     spec_.lineHeight = 20.f;
     shortcutSpec_.lineHeight = 20.f;
-    shortcutSpec_.align = 2;   // 右对齐
+    shortcutSpec_.align = 2;  // 右对齐
 }
 
 size_t Menu::AddItem(std::wstring text, uint32_t glyph) {
@@ -121,7 +121,6 @@ void Menu::OnStyleChanged() {
         rowGap_ = s.Number("listbox.item.gap", 2.f);
         rowPadX_ = s.Number("listbox.item.padX", 8.f);
         iconSize_ = s.Number("listbox.icon.size", 16.f);
-        // Fluent shadow16：0 0 2px 12% + 0 8px 16px 14%
         shadowSpread_ = 16.f;
         shadowAlpha_ = 0.14f;
         shadowOffset_ = 8.f;
@@ -173,8 +172,6 @@ Size Menu::MeasurePopup(Renderer* r, const Rect& client) {
     // 视口高度：条目多时封顶，剩下的靠滚动
     float cap = (maxH_ > 0.f) ? maxH_ : (client.h - 16.f);
     if (listboxMode_ && maxH_ <= 0.f) {
-        // Fluent Combobox：maxHeight 80vh，并且按上下哪边空就限到哪边的可用高度，
-        // 免得列表高过视口后被夹回锚点上把控件盖住
         cap = client.h * 0.8f;
         const float below = client.B() - 8.f - (anchor_.B() + gap_);
         const float above = anchor_.y - (client.y + 8.f) - gap_;
@@ -258,14 +255,11 @@ void Menu::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
         Rect row(rect_.x + padH_, top, rect_.w - padH_ * 2.f, rowH_);
         const bool listMode = listboxMode_;
         if (listMode) {
-            // Fluent Listbox：选中项不铺底色，悬停/按下才铺，键盘高亮画焦点环
             if (it.enabled && (int)i == pressed_) dl.FillRound(row, radius_, itemPressed_);
             else if (it.enabled && (int)i == hot_) dl.FillRound(row, radius_, itemHover_);
             if (it.enabled && keyNav_ && (int)i == active_)
                 dl.StrokeRound(row.Inflate(1.f), radius_ + 1.f, 2.f, focusStroke_);
         } else if (((int)i == hot_ || (int)i == active_) && it.enabled) {
-            // 菜单是浮层，整张菜单的悬停淡入跟着 HoverT 走；
-            // 项与项之间还是立刻跟手，换项要跟得上指针
             const float hovT = HoverT() > 0.01f ? HoverT() : 1.f;
             dl.FillRound(row, (std::max)(2.f, radius_ - 2.f),
                          itemHover_.WithAlpha(itemHover_.a * hovT));
@@ -274,7 +268,6 @@ void Menu::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
         float x = row.x + rowPadX_;
         // 槽位：勾选优先，没有勾再放图标；整张菜单都没有这类内容时不占位
         const float iconCol = HasIconColumn() ? (listMode ? iconSize_ : iconSize_ + gap_) : 0.f;
-        // Listbox 的勾选图标带 -2 左移，文字从行内 x=24 起
         const float iconX = (listMode && iconCol > 0.f) ? x - 2.f : x;
         if (it.checked && checkGlyph_) {
             TextSpec cs = iconSpec;
@@ -369,7 +362,6 @@ void Menu::Activate(int idx) {
 }
 
 bool Menu::PopupKey(int vk) {
-    // 上下移动高亮（跳过分隔线），回车落定
     if (vk == 0x26 || vk == 0x28) {
         int dir = vk == 0x26 ? -1 : 1;
         int n = (int)items_.size();
@@ -398,4 +390,4 @@ bool Menu::PopupKey(int vk) {
     return false;
 }
 
-} // namespace xgui
+}

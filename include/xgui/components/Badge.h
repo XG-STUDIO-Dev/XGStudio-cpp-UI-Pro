@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Badge：小圆点或计数徽标。内容为空即退化成圆点。
 
 #pragma once
 
@@ -36,4 +34,4 @@ private:
     Color bg_, fg_;
 };
 
-} // namespace xgui
+}

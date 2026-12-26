@@ -35,7 +35,7 @@ const Row kRows[] = {
     { TypeRole::Display,          "display",           "Display",            { 68.f, 92.f, 600 } },
 };
 
-} // namespace
+}
 
 TypeStyle TypeStyleFor(TypeRole role) {
     for (const Row& r : kRows) {
@@ -60,7 +60,6 @@ const char* TypeRoleName(TypeRole role) {
 
 TypeRole TypeRoleFromName(const std::wstring& name) {
     for (const Row& r : kRows) {
-        // 只用来从日志/配置里回读，逐字节比较即可
         const char* n = r.name;
         size_t i = 0;
         for (; i < name.size() && n[i] && (char)name[i] == n[i]; ++i) {}
@@ -69,4 +68,4 @@ TypeRole TypeRoleFromName(const std::wstring& name) {
     return TypeRole::Body1;
 }
 
-} // namespace xgui
+}

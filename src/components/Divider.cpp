@@ -38,4 +38,4 @@ void Divider::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style
     }
 }
 
-} // namespace xgui
+}

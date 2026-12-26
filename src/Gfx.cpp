@@ -1,6 +1,6 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
+
 #include "xgui/Renderer.h"
 
 #include "d3d/RenderCore.h"
@@ -31,7 +31,7 @@ void XLog(const wchar_t* fmt, ...) {
     if (f) { fwprintf(f, L"%s\n", buf); fclose(f); }
 }
 
-} // namespace
+}
 
 Renderer::Renderer() : core_(std::make_unique<RenderCore>()) {}
 Renderer::~Renderer() = default;
@@ -119,7 +119,6 @@ void Renderer::InvalidateAll() {
     fullDirty_ = true;
     pending_.clear();
     pending_.push_back(ClientRect());
-    // 尺寸变化后 Mica 的铺法要重算
     micaBaked_ = false;
 }
 
@@ -138,7 +137,6 @@ void Renderer::Draw(const DrawList& list, const Rect& dirty) {
 
     core_->BeginFrame(clip);
 
-    // 窗口底：Mica 铺在脏区下面，Acrylic 才糊得到它
     auto tb0 = std::chrono::steady_clock::now();
     DrawBackdrop(clip);
     auto tb1 = std::chrono::steady_clock::now();
@@ -232,4 +230,4 @@ bool Renderer::SavePng(const wchar_t* path) {
     return core_->SaveScenePng(path);
 }
 
-} // namespace xgui
+}

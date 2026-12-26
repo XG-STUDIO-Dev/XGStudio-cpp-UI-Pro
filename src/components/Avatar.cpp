@@ -28,7 +28,6 @@ void Avatar::OnStyleChanged() {
     colorOffline_ = s.ColorOf("avatar.offline", Color::Hex(0xFF8A8A8A));
     ringColor_ = s.ColorOf("avatar.presence.ring", Color::Hex(0xFFFFFFFF));
     iconFile_ = s.TextOf("icon.file.regular", L"icons.ttf");
-    // 字号跟直径走：40→16、32→14、24→12，别让大头上顶着一个小字
     float fs = s.Number("font.size", 0.f);
     if (fs <= 0.f) fs = Clampf(size_ * 0.4f, 11.f, 24.f);
     spec_.size = fs;
@@ -92,7 +91,6 @@ void Avatar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
         }
     }
 
-    // 在线状态点：贴右下角，外面一圈同底色描边把它和头像切开
     if (presence_ == Presence::None) return;
     Color c = colorOffline_;
     switch (presence_) {
@@ -107,4 +105,4 @@ void Avatar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     dl.Circle(pc, d * 0.5f, c);
 }
 
-} // namespace xgui
+}

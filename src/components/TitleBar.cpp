@@ -28,7 +28,6 @@ void TitleBar::OnStyleChanged() {
     const StyleSnapshot& s = Style();
     fg_ = s.ColorOf("titlebar.fg", Color::Hex(0xFF1B1B1B));
     subFg_ = s.ColorOf("titlebar.sub.fg", Color::Hex(0xFF6E6E6E));
-    // 悬停/按下的底色是"叠一层半透明白/黑"，比给死一个灰更耐深色壁纸
     hoverBg_ = s.ColorOf("titlebar.button.hover", Color::Hex(0x0F000000));
     pressBg_ = s.ColorOf("titlebar.button.press", Color::Hex(0x14000000));
     closeHover_ = s.ColorOf("titlebar.close.hover", Color::Hex(0xFFC42B1C));
@@ -44,7 +43,6 @@ void TitleBar::OnStyleChanged() {
 }
 
 Size TitleBar::Measure(const Size& available, Renderer*) {
-    // 宽度永远吃满（标题栏是整窗的），高度固定
     return Size{ available.w, (std::min)(h_, available.h > 0.f ? available.h : h_) };
 }
 
@@ -59,7 +57,6 @@ void TitleBar::LayoutButtons() {
     if (rect_.Empty()) return;
 
     float x = rect_.R();
-    // 从右往左排：关闭、最大化、最小化
     const Button order[] = { Button::Close, Button::Maximize, Button::Minimize };
     for (Button b : order) {
         Rect br(x - btnW_, rect_.y, btnW_, rect_.h);
@@ -122,7 +119,6 @@ void TitleBar::OnPointerLeave() {
 }
 
 void TitleBar::OnActivate() {
-    // 键盘激活不做（标题栏没有"当前按钮"的概念），留着接口免得宿主误调
 }
 
 void TitleBar::DrawGlyph(DrawList& dl, Button b, const Rect& box, const Color& c) const {
@@ -142,7 +138,6 @@ void TitleBar::DrawGlyph(DrawList& dl, Button b, const Rect& box, const Color& c
         dl.Line(Point(cx + s, cy - s), Point(cx - s, cy + s), 1.f, c);
         break;
     case Button::Back: {
-        // chevron 左：两条 45 度短线，比另外三个键的画得深一点才好认
         const float a = glyphSize_ * 0.38f;
         dl.Line(Point(cx + a * 0.8f, cy - a), Point(cx - a * 0.8f, cy), 1.2f, c);
         dl.Line(Point(cx - a * 0.8f, cy), Point(cx + a * 0.8f, cy + a), 1.2f, c);
@@ -158,7 +153,6 @@ void TitleBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
 
     // 背景不画：标题栏要让 Mica / 壁纸透上来。只有按钮自己有底色。
 
-    // ---- 左：返回键 ----
     float x = rect_.x + padL_;
     for (const Slot& s : slots_) {
         if (s.b != Button::Back) continue;
@@ -172,7 +166,6 @@ void TitleBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
         x = s.r.R() + 4.f;
     }
 
-    // ---- 左：图标 ----
     if (icon_) {
         TextSpec g;
         g.family = renderer.FamilyOfFile(iconFile_);
@@ -189,7 +182,6 @@ void TitleBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
         x += gw + 8.f;
     }
 
-    // ---- 中：标题（+ 副标题）----
     const float rightLimit = rect_.R() - btnW_ * 3.f - 8.f;
     const float availW = (std::max)(0.f, rightLimit - x);
     if (availW > 8.f) {
@@ -208,7 +200,6 @@ void TitleBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
         }
     }
 
-    // ---- 右：三个系统键 ----
     for (const Slot& s : slots_) {
         if (s.b == Button::Back) continue;
         const bool isClose = (s.b == Button::Close);
@@ -246,12 +237,9 @@ Rect TitleBar::DamageBounds(const Renderer&) const {
     return rect_;
 }
 
-// ============================ AppWindowTitleBar ============================
-
 bool AppWindowTitleBar::ExtendIntoTitleBar(void* hwnd) {
     HWND w = (HWND)hwnd;
     if (!w) return false;
-    // 去掉带标题栏的那套样式，只留可拉伸的框
     LONG_PTR style = GetWindowLongPtrW(w, GWL_STYLE);
     style &= ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
     style |= WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
@@ -263,8 +251,8 @@ bool AppWindowTitleBar::ExtendIntoTitleBar(void* hwnd) {
     using DwmSetFn = HRESULT(WINAPI*)(HWND, DWORD, const void*, DWORD);
     if (HMODULE dwm = LoadLibraryW(L"dwmapi.dll")) {
         if (auto set = (DwmSetFn)GetProcAddress(dwm, "DwmSetWindowAttribute")) {
-            const int kCornerPreference = 33;   // DWMWA_WINDOW_CORNER_PREFERENCE
-            const int kRound = 2;               // DWMWCP_ROUND
+            const int kCornerPreference = 33;
+            const int kRound = 2;  // DWMWCP_ROUND
             set(w, kCornerPreference, &kRound, sizeof(kRound));
         }
     }
@@ -291,7 +279,6 @@ bool AppWindowTitleBar::HandleNcCalcSize(void* hwnd, int wParam, void* lParam, b
         params->rgrc[0].top += b;
         params->rgrc[0].bottom -= b;
     } else {
-        // 普通态：去掉标题栏那一截，客户区顶到窗口顶
         params->rgrc[0] = before;
         const int b = GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
         params->rgrc[0].left += b;
@@ -301,4 +288,4 @@ bool AppWindowTitleBar::HandleNcCalcSize(void* hwnd, int wParam, void* lParam, b
     return true;
 }
 
-} // namespace xgui
+}

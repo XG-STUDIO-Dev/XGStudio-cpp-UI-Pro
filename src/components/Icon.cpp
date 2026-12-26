@@ -27,8 +27,6 @@ void Icon::OnStyleChanged() {
 
 Size Icon::Measure(const Size& available, Renderer* r) {
     (void)r;
-    // 图标是方的：布局尺寸就是字号本身，不是 1.2 倍。
-    // 给大了以后所有"按图标宽居中"的父控件都会算偏。
     float box = size_;
     return Size{ (std::min)(box, available.w), (std::min)(box, available.h) };
 }
@@ -60,4 +58,4 @@ void Icon::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     dl.Text(h, Rect(rect_.CX() - b.w * 0.5f, rect_.CY() - b.h * 0.5f, b.w, b.h), color_);
 }
 
-} // namespace xgui
+}

@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Divider：一条线。粗细/颜色/缩进都是 token。
 
 #pragma once
 
@@ -29,4 +27,4 @@ private:
     Color color_;
 };
 
-} // namespace xgui
+}

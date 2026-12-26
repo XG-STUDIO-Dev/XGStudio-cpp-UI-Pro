@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 位图管道：WIC 解码 → 图集一张纹理。只做"文件 → 句柄"，不碰布局，
-// 缩放模式与圆角都在 Image 控件里算。
 
 #include "xgui/Renderer.h"
 
@@ -28,7 +25,7 @@ bool EnsureWic(Microsoft::WRL::ComPtr<IWICImagingFactory>& wic) {
     return true;
 }
 
-} // namespace
+}
 
 uint32_t Renderer::AddImagePixels(const void* bgra, int w, int h, int stride) {
     if (!core_ || !bgra || w <= 0 || h <= 0) return kInvalidHandle;
@@ -75,7 +72,6 @@ uint32_t Renderer::AddImageFile(const std::wstring& path) {
     Microsoft::WRL::ComPtr<IWICBitmapFrameDecode> frame;
     if (FAILED(dec->GetFrame(0, &frame))) return kInvalidHandle;
 
-    // 统一转 32bpp PBGRA：预乘、保留 alpha，图集直接吃
     Microsoft::WRL::ComPtr<IWICFormatConverter> conv;
     if (FAILED(wic_->CreateFormatConverter(&conv))) return kInvalidHandle;
     if (FAILED(conv->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA,
@@ -105,4 +101,4 @@ uint32_t Renderer::AddImageFile(const std::wstring& path) {
     return handle;
 }
 
-} // namespace xgui
+}

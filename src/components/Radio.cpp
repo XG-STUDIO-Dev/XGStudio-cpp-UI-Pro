@@ -11,7 +11,7 @@ Radio::Radio() : Control("radio") {
 
 void Radio::OnActivate() {
     if (HasState(ControlState::Disabled)) return;
-    if (Checked()) return;      // 已选中再点不取消
+    if (Checked()) return;  // 已选中再点不取消
     SetStateBit(ControlState::Checked, true);
     if (onSelect_) onSelect_();
 }
@@ -76,7 +76,6 @@ void Radio::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
     Color bd = dis ? borderDisabled_ : Blend(border_, borderHover_, borderHover_, hovT, prsT);
     if (!dis) bd = bd.Mix(dot_, dotT);
 
-    // 没有圆形描边命令，用两个同心圆留出 1px 环
     dl.Circle(c, rad, bd);
     dl.Circle(c, rad - 1.f, bg);
 
@@ -96,4 +95,4 @@ void Radio::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
     }
 }
 
-} // namespace xgui
+}

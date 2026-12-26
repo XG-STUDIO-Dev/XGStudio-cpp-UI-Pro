@@ -11,7 +11,6 @@ namespace xgui {
 
 namespace {
 
-// 三次贝塞尔在参数 t 处的一个分量：P0=0, P1=p1, P2=p2, P3=1
 float Sample(float t, float p1, float p2) {
     float s = 1.f - t;
     return 3.f * s * s * t * p1 + 3.f * s * t * t * p2 + t * t * t;
@@ -22,7 +21,7 @@ float SampleDeriv(float t, float p1, float p2) {
     return 3.f * s * s * p1 + 6.f * s * t * (p2 - p1) + 3.f * t * t * (1.f - p2);
 }
 
-} // namespace
+}
 
 float CubicBezier::Eval(float x) const {
     if (x <= 0.f) return 0.f;
@@ -52,4 +51,4 @@ float CubicBezier::Eval(float x) const {
     return Sample(t, y1, y2);
 }
 
-} // namespace xgui
+}

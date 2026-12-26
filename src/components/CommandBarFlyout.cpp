@@ -86,7 +86,7 @@ Size CommandBarFlyout::MeasureCore(const Size& available, Renderer* renderer) {
         w += btn_ + gap_;
     }
     if (!buttons_.empty()) w -= gap_;
-    if (!buttons_.empty()) w += overW_ * 0.f;   // 溢出键只在排不下时才占位
+    if (!buttons_.empty()) w += overW_ * 0.f;  // 溢出键只在排不下时才占位
 
     const float h = btn_;
     return Size{ available.w > 0.f ? (std::min)(w > 0.f ? w : btn_, available.w) : w,
@@ -133,7 +133,7 @@ void CommandBarFlyout::OpenOverflow() {
     }
     menu_->SetOwner(this);
     menu_->SetAnchor(Rect(overflowRect_.x, rect_.y + rect_.h - 4.f, overflowRect_.w, overflowRect_.h));
-    menu_->SetPlacement(1);   // 上面放不下就往下翻
+    menu_->SetPlacement(1);  // 上面放不下就往下翻
     menu_->SetGap(2.f);
     menu_->SetOnPick([this, firstHidden](size_t idx) {
         Invoke(firstHidden + (int)idx);
@@ -191,7 +191,6 @@ void CommandBarFlyout::PaintCore(Renderer& renderer, DrawList& dl, const StyleSn
     if (overflowPressed_) dl.FillRound(overflowRect_, 4.f, overPress_);
     else if (overflowHot_) dl.FillRound(overflowRect_, 4.f, overHover_);
 
-    // "…" 三个点，比画字体稳（不用管字体有没有这个字形）
     const float cy = overflowRect_.CY();
     const float cx = overflowRect_.CX();
     const float r = 1.5f;
@@ -200,4 +199,4 @@ void CommandBarFlyout::PaintCore(Renderer& renderer, DrawList& dl, const StyleSn
     }
 }
 
-} // namespace xgui
+}

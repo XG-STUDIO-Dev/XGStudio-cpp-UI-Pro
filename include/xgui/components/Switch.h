@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Switch：胶囊轨道 + 圆形滑块。开关状态走 Checked 位，滑块位置带过渡。
 
 #pragma once
 
@@ -27,7 +25,6 @@ public:
     Size Measure(const Size& available, Renderer* renderer) override;
     void Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) override;
     void OnStyleChanged() override;
-    // 滑块位置动画，返回这一帧是否动过
     bool Tick(float dt) override;
 
 private:
@@ -43,11 +40,11 @@ private:
     float thumbR_ = 7.f;
     float motion_ = 150.f;
 
-    float pos_ = 0.f;        // 0 关 / 1 开
+    float pos_ = 0.f;  // 0 关 / 1 开
     float posFrom_ = 0.f;
     float posElapsed_ = 0.f;
     bool moving_ = false;
     std::function<void(bool)> onChange_;
 };
 
-} // namespace xgui
+}

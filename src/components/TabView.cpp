@@ -38,8 +38,6 @@ void TabView::DropContent(Control* c) {
     delete c;
 }
 
-// ---------------------------------------------------------------- 标签增删
-
 int TabView::AddTab(std::wstring header, uint32_t glyph) {
     Tab t;
     t.header = std::move(header);
@@ -87,7 +85,7 @@ const std::wstring& TabView::Header(int i) const {
 void TabView::SetHeader(int i, std::wstring h) {
     if (i < 0 || i >= (int)tabs_.size()) return;
     tabs_[(size_t)i].header = std::move(h);
-    tabs_[(size_t)i].w = 0.f;   // 下次量的时候重算
+    tabs_[(size_t)i].w = 0.f;  // 下次量的时候重算
     Invalidate();
 }
 
@@ -124,13 +122,12 @@ void TabView::SetContent(int i, Control* c) {
     if (t.content == c) return;
     DropContent(t.content);
     t.content = c;
-    if (c) AddChild(c);   // 归本容器所有，主题/指针/动画走 Panel 那套
+    if (c) AddChild(c);  // 归本容器所有，主题/指针/动画走 Panel 那套
     RefreshContents();
     Invalidate();
 }
 
 void TabView::RefreshContents() {
-    // 未选中的内容摆成空矩形：Panel::Paint 跳过空 Bounds，点也点不到
     for (size_t i = 0; i < tabs_.size(); ++i) {
         Control* c = tabs_[i].content;
         if (!c) continue;
@@ -148,7 +145,7 @@ void TabView::SetSelectedIndex(int i) {
     selected_ = i;
     RefreshContents();
     if (!tabsRect_.Empty()) {
-        MeasureTabs(nullptr);   // 选中态带叉位，宽度会变
+        MeasureTabs(nullptr);  // 选中态带叉位，宽度会变
         LayoutTabs(tabsRect_.w);
     }
     InvalidateChildLayout(nullptr);
@@ -182,8 +179,6 @@ void TabView::SetAllowAddTab(bool on) {
 
 void TabView::OnStyleChanged() {
     const StyleSnapshot& s = Style();
-    // 照 WinUI TabView 的语义：未选中用次要文字色 + 透明底，选中用主文字色 + 三级实底，
-    // 强调色只体现在别处，标签本身不沾 accent
     fg_ = s.ColorOf("tabview.fg", Color::Hex(0xFF5C5C5C));
     fgSel_ = s.ColorOf("tabview.fg.selected", Color::Hex(0xFF1B1B1B));
     hoverBg_ = s.ColorOf("tabview.bg.hover", Color::Hex(0x0A000000));
@@ -208,12 +203,8 @@ void TabView::OnStyleChanged() {
     // 清零以后又没人重新 MeasureTabs，标签就变成 0 宽，底色和关闭键全画不出来
 }
 
-// ---------------------------------------------------------------- 布局
-
 void TabView::MeasureTabs(Renderer* renderer) {
     (void)renderer;
-    // 标签都很短，按字宽估比问渲染器稳：TextBounds 会带出额外的排版余量，
-    // 结果就是标签之间空一大块，连线也对不上
     for (size_t i = 0; i < tabs_.size(); ++i) {
         Tab& t = tabs_[i];
         float tw = 0.f;
@@ -279,7 +270,6 @@ Size TabView::MeasureCore(const Size& available, Renderer* renderer) {
 }
 
 void TabView::ArrangeCore(const Rect& inner) {
-    // 标签栏 = 上方 8 留白 + 32 标签；内容从它下面开始
     const float headerH = (std::min)(headerPad_ + tabH_, inner.h);
     tabsRect_ = Rect(inner.x, inner.y, inner.w, headerH);
     LayoutTabs(inner.w);
@@ -322,8 +312,6 @@ bool TabView::AddRectAt(const Point& p) const {
     return allowAdd_ && addRect_.Contains(p);
 }
 
-// ---------------------------------------------------------------- 事件
-
 void TabView::OnPointerDown(const Point& p) {
     if (Disabled()) return;
     const int close = CloseAt(p);
@@ -335,7 +323,7 @@ void TabView::OnPointerDown(const Point& p) {
             if (onAdd_) onAdd_();
             return;
         }
-        Panel::OnPointerDown(p);   // 落在内容区
+        Panel::OnPointerDown(p);  // 落在内容区
         return;
     }
 
@@ -353,7 +341,6 @@ void TabView::OnPointerMove(const Point& p) {
     if (pressed_ >= 0 && dragFrom_ >= 0) {
         if (!dragging_ && std::fabs(p.x - dragStartX_) > 6.f) dragging_ = true;
         if (dragging_) {
-            // 落点：指针越过谁的半宽就插到谁后面
             const float local = p.x - tabsRect_.x + xOffset_;
             int to = (int)tabs_.size() - 1;
             for (int i = 0; i < (int)tabs_.size(); ++i) {
@@ -374,7 +361,7 @@ void TabView::OnPointerMove(const Point& p) {
     const int t = TabAt(p);
     const int a = AddRectAt(p) ? -2 : -1;
     if (close != hotClose_ || t != hot_ || a != -1) {
-        const bool reflow = (t != hot_);   // 换标签了：叉位要不要占宽得重算
+        const bool reflow = (t != hot_);  // 换标签了：叉位要不要占宽得重算
         hotClose_ = close;
         hot_ = t;
         if (reflow) {
@@ -432,7 +419,6 @@ void TabView::OnPointerLeave() {
 }
 
 bool TabView::OnWheel(const Point& p, float delta) {
-    // 内容区滚轮先给内容（它自己会滚），标签栏上的滚轮横着推标签
     if (!tabsRect_.Contains(p)) return Panel::OnWheel(p, delta);
     const float limit = (std::max)(0.f, tabsRect_.w - (allowAdd_ ? addW_ : 0.f));
     const float maxOff = (std::max)(0.f, contentW_ - limit);
@@ -444,16 +430,12 @@ bool TabView::OnWheel(const Point& p, float delta) {
     return true;
 }
 
-// ---------------------------------------------------------------- 绘制
-
 void TabView::PaintCore(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     (void)style;
     if (tabsRect_.Empty()) return;
 
     const bool dis = Disabled();
 
-    // 标签栏坐在窗口壳色上（Mica / 壳底），内容区才是卡片：选中标签是卡片色，
-    // 这块底一铺，选中项自然比周围"亮一档"跳出来
     if (headerBg_.a > 0) dl.FillRect(tabsRect_, headerBg_);
 
     // 底边那条卡边线先画：选中的标签是不透明实底、下沿不圆，会把它正好盖掉
@@ -465,16 +447,15 @@ void TabView::PaintCore(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     for (int i = 0; i < (int)tabs_.size(); ++i) {
         const Tab& t = tabs_[(size_t)i];
         const Rect r = TabRect(i);
-        if (r.R() < tabsRect_.x || r.x > tabsRect_.R()) continue;   // 滚出视口的不用画
+        if (r.R() < tabsRect_.x || r.x > tabsRect_.R()) continue;  // 滚出视口的不用画
 
         const bool sel = (i == selected_);
         const bool isHot = (i == hot_);
         const bool isDown = (i == pressed_ && !pressedClose_);
 
-        // WinUI 的选中标签是"三级实底 + 只圆上面两个角"，不是底部划一条强调线
         if (sel) {
             dl.FillRound(r, radius_, selBg_);
-            dl.FillRect(Rect(r.x, r.B() - radius_, r.w, radius_), selBg_);   // 下沿补直角
+            dl.FillRect(Rect(r.x, r.B() - radius_, r.w, radius_), selBg_);  // 下沿补直角
         } else if (isDown) {
             dl.FillRound(r, radius_, pressBg_);
         } else if (isHot) {
@@ -552,4 +533,4 @@ void TabView::PaintCore(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     dl.PopClip();
 }
 
-} // namespace xgui
+}

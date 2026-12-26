@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// JSON 是扁平表，{} 里全是 "name": number，手工扫一遍就够，不引 JSON 库。
 
 #include "xgui/IconSet.h"
 
@@ -20,7 +18,6 @@ std::wstring Widen(const std::string& s) {
     return w;
 }
 
-// 扁平 JSON：{} 里全是 "name": number，手工扫一遍就够
 bool ParseInto(std::unordered_map<std::wstring, uint32_t>& map, const std::wstring& path) {
     FILE* f = _wfopen(path.c_str(), L"rb");
     if (!f) return false;
@@ -43,7 +40,7 @@ bool ParseInto(std::unordered_map<std::wstring, uint32_t>& map, const std::wstri
         while (i < len && data[i] != '"') ++i;
         if (i >= len) break;
         std::string key = data.substr(ks, i - ks);
-        ++i;                                    // 越过结尾引号
+        ++i;  // 越过结尾引号
         while (i < len && (data[i] == ' ' || data[i] == ':')) ++i;
         uint32_t value = 0;
         size_t ds = i;
@@ -56,7 +53,7 @@ bool ParseInto(std::unordered_map<std::wstring, uint32_t>& map, const std::wstri
     return !map.empty();
 }
 
-} // namespace
+}
 
 bool IconSet::LoadJson(const std::wstring& path) {
     loaded_ = ParseInto(map_, path);
@@ -82,13 +79,12 @@ bool Lookup(const std::unordered_map<std::wstring, uint32_t>& map, const std::ws
 
     if (hit(name)) return true;
     if (hit(L"ic_fluent_" + name)) return true;
-    // 去掉 ic_fluent_ 前缀再试一次
     const std::wstring prefix = L"ic_fluent_";
     if (name.rfind(prefix, 0) == 0 && hit(name.substr(prefix.size()))) return true;
     return false;
 }
 
-} // namespace
+}
 
 bool IconSet::Glyph(const std::wstring& name, uint32_t* codepoint, bool filled) const {
     if (!codepoint) return false;
@@ -101,9 +97,8 @@ const std::vector<std::wstring>& IconSet::Names() const {
     namesBuilt_ = true;
     names_.reserve(map_.size());
     for (const auto& kv : map_) names_.push_back(kv.first);
-    // 名字排序：图标画廊按字母序排，每次打开位置都一样
     std::sort(names_.begin(), names_.end());
     return names_;
 }
 
-} // namespace xgui
+}

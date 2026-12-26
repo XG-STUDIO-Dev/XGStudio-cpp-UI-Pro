@@ -102,7 +102,6 @@ void ComboBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
 
     bool dis = HasState(ControlState::Disabled);
     bool open = DropOpen();
-    // Fluent Dropdown：hover/active 只加深边框，底色不变；展开等同 focus-within
     const float prsT = dis ? 0.f : (open ? 1.f : PressT());
     const float hovT = dis ? 0.f : HoverT();
 
@@ -115,14 +114,12 @@ void ComboBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     dl.StrokeRound(rect_, radius_, 1.f, st);
     dl.Underline(rect_, radius_, sb, 1.f);
 
-    // 焦点：底边一条 2px 品牌色下划线（鼠标点进来也算 focus-within）
     if (!dis && (open || HasState(ControlState::Focused))) {
         dl.Underline(rect_, radius_, focusStroke_, 2.f);
     }
 
     float right = rect_.R() - padR_;
 
-    // 箭头
     const std::wstring& fam = renderer.FamilyOfFile(iconFile_);
     if (chevron_) {
         TextSpec cs;
@@ -152,7 +149,6 @@ void ComboBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
 
 void ComboBox::SyncDrop() {
     if (!menu_) return;
-    // 条目变了就把菜单整个丢掉（析构会自动摘栈），下次展开重建
     if (menu_->Count() != items_.size()) {
         menu_->Close();
         menu_.reset();
@@ -164,7 +160,6 @@ void ComboBox::OpenDrop() {
     if (!menu_) {
         menu_ = std::make_unique<Menu>();
         menu_->SetListboxMode();
-        // 和菜单那种整块下滑不是一回事
         menu_->SetEnterStyle(Popup::EnterStyle::ExpandVertical);
         menu_->SetTiming(0.12f, 0.08f, curves::easyEase, curves::easyEase);
         menu_->SetCheckGlyph(check_);
@@ -181,7 +176,6 @@ void ComboBox::OpenDrop() {
             Invalidate();
         });
     }
-    // 每次打开前刷新勾选：条目可能被外部改过
     for (size_t i = 0; i < items_.size(); ++i) menu_->SetChecked(i, (int)i == selected_);
 
     menu_->SetOwner(this);
@@ -210,8 +204,6 @@ bool ComboBox::DropOpen() const {
 
 void ComboBox::OnPointerDown(const Point& p) {
     (void)p;
-    // 这里不再 toggle：弹层开着时点回本控件由 PopupHost 负责收起并吞掉这次点击，
-    // 两边都 toggle 就会"关掉又被 up 打开"。打开动作统一走 OnActivate。
 }
 
 void ComboBox::OnActivate() {
@@ -223,19 +215,19 @@ void ComboBox::OnActivate() {
 void ComboBox::OnKeyDown(int vk) {
     if (HasState(ControlState::Disabled)) return;
     switch (vk) {
-    case 0x28: {   // Down
+    case 0x28: {  // Down
         if (items_.empty()) return;
         int next = (selected_ + 1) % (int)items_.size();
         SetSelected(next);
         return;
     }
-    case 0x26: {   // Up
+    case 0x26: {  // Up
         if (items_.empty()) return;
         int prev = (selected_ <= 0 ? (int)items_.size() : selected_) - 1;
         SetSelected(prev);
         return;
     }
-    case 0x0D:     // Enter / Space
+    case 0x0D:  // Enter / Space
     case 0x20: {
         if (DropOpen()) CloseDrop();
         else OpenDrop();
@@ -250,5 +242,4 @@ void ComboBox::OnKeyDown(int vk) {
     }
 }
 
-} // namespace xgui
-
+}

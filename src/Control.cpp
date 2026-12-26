@@ -23,7 +23,7 @@ std::string Lower(std::string s) {
     for (char& c : s) c = (char)std::tolower((unsigned char)c);
     return s;
 }
-} // namespace
+}
 
 Control::Control(const char* name) : name_(Lower(name ? name : "")) {
     a11y_.role = name_;
@@ -32,8 +32,6 @@ Control::Control(const char* name) : name_(Lower(name ? name : "")) {
 void Control::DrawFocusRing(DrawList& dl, float radius, const Color& color) const {
     if (!HasState(ControlState::Focused) || !FocusVisible()) return;
     if (rect_.Empty() || color.a <= 0.f) return;
-    // 外扩 2、线宽 2：贴边画会和控件自己的描边糊成一条粗线，
-    // Fluent 的焦点环本来就是"框外面再套一圈"。
     dl.StrokeRound(rect_.Inflate(2.f), radius + 2.f, 2.f, color);
 }
 
@@ -75,7 +73,7 @@ const StyleSnapshot& Control::Style() {
     if (styleVersion_ == v) return style_;
     style_ = StyleSnapshot(theme_, Prefix(), v);
     styleVersion_ = v;
-    OnStyleChanged();   // 只在这里把 token 解析进 POD
+    OnStyleChanged();  // 只在这里把 token 解析进 POD
     return style_;
 }
 
@@ -92,10 +90,6 @@ void Control::SetState(uint32_t bits) {
     state_ = bits;
     a11y_.states = state_;
 
-    // 悬停/按下都走连续量，绘制端 Blend，别在状态切换处硬切颜色。
-    // 禁用时两个都归零，否则移出禁用控件还会残留半格 hover 底色。
-    // 曲线用 Fluent 2 的 curveDecelerateMid：入口极快、收尾极缓，102/255 之前的
-    // 变化肉眼几乎看不出，正好补上"硬切"到"淡入"之间的观感差。
     const bool dis = (state_ & (uint32_t)ControlState::Disabled) != 0;
     const bool hov = !dis && (state_ & (uint32_t)ControlState::Hovered) != 0;
     const bool prs = !dis && (state_ & (uint32_t)ControlState::Pressed) != 0;
@@ -179,4 +173,4 @@ void Control::RemoveChild(Control* child) {
     if (child) child->parent_ = nullptr;
 }
 
-} // namespace xgui
+}

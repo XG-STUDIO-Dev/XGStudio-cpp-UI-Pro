@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// AppBarButton / AppBarToggleButton / AppBarSeparator：命令条里那种"图标在上、标签在下"的按钮。
-// 和普通 Button 的区别是布局轴：普通按钮是横排，这里是竖排，且有紧凑（只有图标）模式。
 
 #pragma once
 
@@ -23,7 +20,6 @@ public:
         glyphFilled_ = filled;
     }
     void SetLabel(std::wstring t) { label_ = std::move(t); }
-    // 紧凑模式：只剩 40×40 的图标块，命令条空间不够时用
     void SetCompact(bool on) { compact_ = on; }
     void SetOnPress(std::function<void()> cb) { onPress_ = std::move(cb); }
 
@@ -73,7 +69,6 @@ private:
     std::function<void(bool)> onToggle_;
 };
 
-// 竖线。不交互，宽度 1 + 左右 4 的留白。
 class AppBarSeparator : public Control {
 public:
     AppBarSeparator();
@@ -87,4 +82,4 @@ private:
     Color color_;
 };
 
-} // namespace xgui
+}

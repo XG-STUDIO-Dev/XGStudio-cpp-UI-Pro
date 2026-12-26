@@ -13,10 +13,10 @@
 namespace xgui {
 
 namespace {
-constexpr float kPillTau = 0.045f;   // 胶囊追目标的指数时间常数
+constexpr float kPillTau = 0.045f;  // 胶囊追目标的指数时间常数
 constexpr float kPillH = 28.f;
 constexpr float kLineH = 1.f;
-} // namespace
+}
 
 SelectorBar::SelectorBar() : Control("selectorbar") {
     A11y().role = "tablist";
@@ -51,7 +51,6 @@ void SelectorBar::OnStyleChanged() {
     const bool dark = GetTheme() && GetTheme()->Dark();
     textColor_ = s.ColorOf("text.primary", Color::Hex(dark ? 0xFFB0B0B0 : 0xFF5C5C5C));
     textOnColor_ = s.ColorOf("accent.text", Color::Hex(dark ? 0xFF99C9F5 : 0xFF0F6CBD));
-    // 深色下也是"同一条强调色的低透明度"，别拿浅色的 10% 直接翻过来用
     pillColor_ = s.ColorOf("accent.subtle", Color::Hex(dark ? 0x330F6CBD : 0x1A0F6CBD));
     hoverColor_ = s.ColorOf("surface.subtle", Color::Hex(dark ? 0xFF2E2E2E : 0xFFF5F5F5));
     lineColor_ = s.ColorOf("stroke.subtle", Color::Hex(dark ? 0xFF3A3A3A : 0xFFE0E0E0));
@@ -102,8 +101,6 @@ void SelectorBar::Layout() {
 void SelectorBar::Arrange(const Rect& r) {
     rect_ = r;
     Layout();
-    // 胶囊的初值放在这里给：Paint 可能在没排过版的时候被跳过，
-    // 那样第一帧读 PillRect() 会是 0,0,0,0
     if (!pillInit_ && !itemRect_.empty()) {
         const int sel = (std::max)(0, (std::min)(selected_, (int)itemRect_.size() - 1));
         const Rect& sr = itemRect_[(size_t)sel];
@@ -122,7 +119,6 @@ void SelectorBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     const bool dis = Disabled();
     const float hovT = HoverT();
 
-    // 目标胶囊位置
     const Rect& sr = itemRect_[(size_t)sel];
     const float tx = sr.x + 2.f;
     const float tw = (std::max)(0.f, sr.w - 4.f);
@@ -142,11 +138,9 @@ void SelectorBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
         }
     }
 
-    // 胶囊（在文字下面）：禁用时压淡，别让它看着还能点
     dl.FillRound(Rect(pillX_, pillY, pillW_, kPillH), radius_,
                  dis ? pillColor_.WithAlpha(pillColor_.a * 0.4f) : pillColor_);
 
-    // 底部一条细线，和 WinUI 一致
     dl.FillRect(Rect(rect_.x, rect_.B() - kLineH, rect_.w, kLineH), lineColor_);
 
     for (int i = 0; i < n; ++i) {
@@ -234,4 +228,4 @@ void SelectorBar::OnPointerLeave() {
     }
 }
 
-} // namespace xgui
+}

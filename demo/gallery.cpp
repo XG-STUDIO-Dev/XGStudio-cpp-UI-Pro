@@ -1,6 +1,5 @@
-﻿// Copyright 2026 XGstudio
+﻿  // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
 // M3 组件画廊：八件地基组件同屏，用来目视验收 token 与量字是否靠谱。
 
 #include "xgui/Renderer.h"
@@ -80,17 +79,16 @@ struct Gallery {
     int hot = -1;
     bool tracking = false;
     Rect client;
-    int page = 0;                 // 对应左导航的条目
-    Control* focused = nullptr;   // 键盘焦点
+    int page = 0;  // 对应左导航的条目
+    Control* focused = nullptr;  // 键盘焦点
     Control* pressedCtrl = nullptr;
-    Rect dirtyAcc;                // 控件自报脏区的累加，消息循环末尾统一重绘
-    float contentX = 240.f;       // 内容区左边距（导航宽 220 + 间隔）
+    Rect dirtyAcc;  // 控件自报脏区的累加，消息循环末尾统一重绘
+    float contentX = 240.f;  // 内容区左边距（导航宽 220 + 间隔）
     float contentW = 0.f;
     Nav* nav = nullptr;
-    std::unique_ptr<Menu> menu;   // 第 4 页那个"更多操作"菜单，活过 Build
-    // 第 3 页下拉按钮共用的菜单：同时只可能开一个，一份就够
+    std::unique_ptr<Menu> menu;  // 第 4 页那个"更多操作"菜单，活过 Build
     std::unique_ptr<Menu> popMenu;
-    std::unique_ptr<ToolTip> tip; // 悬停提示（全局一个，复用它）
+    std::unique_ptr<ToolTip> tip;  // 悬停提示（全局一个，复用它）
     Control* tipTarget = nullptr;
     // 当前的悬停控件。鼠标静止时系统偶尔会补一个假的 WM_MOUSELEAVE，
     // 光靠消息维护 hover 会"自己掉色"，主循环每帧拿真实光标位置再校正一次。
@@ -99,44 +97,36 @@ struct Gallery {
     std::vector<std::pair<Control*, std::wstring>> tips;
     std::unique_ptr<Popover> popover;
     std::unique_ptr<Dialog> dialog;
-    std::vector<int> hiddenBars;   // 被关掉的 MessageBar 下标（重建页面时跳过）
-    bool needRebuild = false;      // 回调里不能直接 Build，控件正在执行自己的代码
-    int pendingPage = -1;          // 延迟重建时要切的页（-1 = 不换页）
-    // 内容区滚动：控件都是绝对坐标，这里记一份 Build 时的原始矩形，
-    // 滚动只做整体平移，不重新走一遍布局（布局里有量字，代价不值当）。
+    std::vector<int> hiddenBars;
+    bool needRebuild = false;  // 回调里不能直接 Build，控件正在执行自己的代码
+    int pendingPage = -1;  // 延迟重建时要切的页（-1 = 不换页）
     float scrollY = 0.f;
-    float scrollTarget = 0.f;      // 平滑滚动追的目标，主循环按帧逼近
+    float scrollTarget = 0.f;  // 平滑滚动追的目标，主循环按帧逼近
     float scrollMax = 0.f;
     std::vector<Rect> baseRects;
-    // 不跟着宿主滚的控件（整页容器 SectionPage 自己会滚，页头已经搬进卡片了）
     std::vector<Control*> pinned;
     // 自绘标题栏：默认开（Fluent 的窗口本来就该自己画标题栏），XGUI_TITLEBAR=0 退回系统框。
     // 客户区顶上被标题栏吃掉 32，内容整体下移。只在 baseRects 里加，页面代码不用知道这件事。
     bool customFrame = true;
     float contentTop = 0.f;
-    // 主内容卡片的顶边：标题栏下面留 8 的空隙，卡片从这里开始压下去。
-    // 页头（大标题 + 副标题）现在在卡片里面，跟着内容一起滚。
     float cardTop = 0.f;
-    // 窗口级滚动条：静息 2px 细线，指针进右侧条带才展开成 8px 并露出上下箭头。
     bool barHot = false;
     bool barDrag = false;
     float barGrab = 0.f;
-    int barBtn = -1;            // 按下的箭头：-1 无，0 上，1 下
+    int barBtn = -1;  // 按下的箭头：-1 无，0 上，1 下
     TitleBar* titleBar = nullptr;
-    HWND hwnd = nullptr;        // 主窗口（标题栏按钮要 PostMessage 用它）
-    bool skipPresent = false;   // 基准测试用：跳过垂直同步，只量 CPU 与提交耗时
-    Button* probeBtn = nullptr; // 第 3 页的"次按钮"，给截图模式挂悬停/按下态用
-    Button* probePrimary = nullptr;   // 同一行的"主按钮"，用来看强调色按下有多深
-    // 材质句柄
+    HWND hwnd = nullptr;  // 主窗口（标题栏按钮要 PostMessage 用它）
+    bool skipPresent = false;  // 基准测试用：跳过垂直同步，只量 CPU 与提交耗时
+    Button* probeBtn = nullptr;  // 第 3 页的"次按钮"，给截图模式挂悬停/按下态用
+    Button* probePrimary = nullptr;  // 同一行的"主按钮"，用来看强调色按下有多深
     uint32_t matMica = Renderer::kNoMaterial;
     uint32_t matAcrylic = Renderer::kNoMaterial;
     uint32_t matAcrylicPlain = Renderer::kNoMaterial;
-    Control* popAnchor = nullptr;   // 第 5 页"快捷设置"按钮，截图模式用来摊开 Popover
+    Control* popAnchor = nullptr;
 
-    // 外观设置（第 9 页）
     bool dark = false;
-    bool themeDark = false;   // 主题当前真正铺的是哪一套，避免每次 Build 都重铺
-    int backdropKind = 0;     // 0 = Mica，1 = Mica Alt，2 = 关闭（纯色）
+    bool themeDark = false;  // 主题当前真正铺的是哪一套，避免每次 Build 都重铺
+    int backdropKind = 0;
     bool acrylicOn = true;
     Control* probeSwitch = nullptr;
 };
@@ -145,8 +135,8 @@ Gallery g;
 IconSet g_icons;
 bool g_hasIcons = false;
 
-const Color kBg = Color::Hex(0xFFF3F3F3);          // 浅色兜底，实际取 surface.base
-const Color kSection = Color::Hex(0xFF6B6B6B);     // 仅演示页脚的说明文字
+const Color kBg = Color::Hex(0xFFF3F3F3);  // 浅色兜底，实际取 surface.base
+const Color kSection = Color::Hex(0xFF6B6B6B);  // 仅演示页脚的说明文字
 
 void SetTip(Control* c, const wchar_t* text) {
     if (!c) return;
@@ -182,7 +172,6 @@ Text* Section(const wchar_t* title) {    auto* t = Add(new Text());
     return t;
 }
 
-// 按可用宽度量一次，返回高度
 float Layout(Control* c, float x, float y, float availW, float fixedH = -1.f) {
     Size want = c->Measure(Size{ availW, 1e6f }, &g.r);
     Size got{ (std::min)(want.w, availW), fixedH > 0.f ? fixedH : want.h };
@@ -190,13 +179,10 @@ float Layout(Control* c, float x, float y, float availW, float fixedH = -1.f) {
     return got.h;
 }
 
-// 正文小工具：定义在下面的匿名命名空间里，先声明给更早的页面构建函数用
 namespace {
 Text* VText(float size, int weight, bool secondary, bool wrap);
 StackPanel* VRow(float gap);
-}  // namespace
-
-// ---------------------------------------------------------------- 外观
+}
 
 // 主题色 + 材质句柄：Build 每次都要走一遍（页面重建后控件要拿新句柄），
 // 设置页改完也走这里，然后靠 needRebuild 让主循环整页重建。
@@ -213,20 +199,12 @@ void RegisterMaterials() {
     const bool hasBackdrop = g.backdropKind != 2;
     g.matMica = !hasBackdrop ? Renderer::kNoMaterial
                              : g.r.AddMaterial(g.backdropKind == 1 ? MicaAltSpec(g.dark) : MicaSpec(g.dark));
-    // 句柄总是注册：关掉 Acrylic 只是不挂到控件，规格留在表里，
-    // 免得反复开关堆一串句柄。
     g.matAcrylic = g.r.AddMaterial(AcrylicSpec(g.dark));
     g.matAcrylicPlain = g.r.AddMaterial(AcrylicPlainSpec(g.dark));
     if (!g.acrylicOn) g.matAcrylic = Renderer::kNoMaterial;
     g.r.SetBackdrop(g.matMica);
     g.r.InvalidateMaterials();
 }
-
-// ---------------------------------------------------------------- 图标网格
-//
-// 一万多个图标不可能一次全铺：控件的 Measure/Arrange 是按个走的，铺满就是
-// 十几万次布局。所以这里一页只排 cols×12 个，翻页由外部按钮驱动，
-// 每格的名字 layout 与字形 handle 都缓存，滚动和重绘都不再重新量字。
 
 std::wstring ShortIconName(const std::wstring& full) {
     std::wstring s = full;
@@ -278,7 +256,6 @@ public:
     void SetOnPick(std::function<void(const std::wstring&)> cb) { onPick_ = std::move(cb); }
     const std::wstring& Picked() const { return picked_; }
 
-    // 供外部翻页按钮用
     int PageCount() const {
         const int per = PerPage();
         return (std::max)(1, ((int)view_.size() + per - 1) / per);
@@ -353,7 +330,6 @@ public:
             uint32_t h = text_[idx];
             if (h == 0) {
                 h = r.AddText(meta, glyph, 24.f);
-                // 名字和字形同批建，key 里带名字，换个图标就是另一条记录
                 text_[idx] = h;
             }
             Rect gb = r.TextBounds(h);
@@ -372,7 +348,6 @@ public:
     bool Interactive() const override { return true; }
     int CursorKind() const override { return 1; }
 
-    // 给截图模式用：按格子序号触发一次"点击复制"
     void ClickSlot(int slot) {
         if (slot < 0 || slot >= PerPage()) return;
         const int cx = slot % cols_, cy = slot / cols_;
@@ -408,8 +383,8 @@ private:
 
     std::vector<std::wstring> all_;
     std::vector<std::wstring> short_;
-    std::vector<int> view_;          // 过滤后的下标
-    std::vector<uint32_t> text_;     // 每格字形 layout，0 = 未建
+    std::vector<int> view_;  // 过滤后的下标
+    std::vector<uint32_t> text_;  // 每格字形 layout，0 = 未建
     std::wstring filter_;
     std::wstring picked_;
     std::function<void(const std::wstring&)> onStatus_;
@@ -424,11 +399,9 @@ private:
 
 IconGrid* g_iconGrid = nullptr;
 
-
 void BuildFoundation() {
     float L = g.contentX, W = g.contentW, y = 108.f;
 
-    // ---- Text：Fluent 2 字号阶梯，右侧标规格 ----
     {
         auto* s1 = Section(L"Text · 字号阶梯（Type Ramp）");
         Layout(s1, L, y, W); y += 20.f;
@@ -455,7 +428,6 @@ void BuildFoundation() {
             y += h;
         }
 
-        // TextBlock 的 TextTrimming：宽度不够时按字符用 … 收尾，不是把字切掉
         {
             const wchar_t* kLong =
                 L"这一行刻意写得很长，用来验证 TextTrimming=CharacterEllipsis："
@@ -476,7 +448,6 @@ void BuildFoundation() {
         y += 4.f;
     }
 
-    // ---- Icon ----
     {
         y += 8.f;
         auto* s2 = Section(L"Icon · 官方图标，Regular / Filled 两套 + 四档尺寸");
@@ -490,8 +461,6 @@ void BuildFoundation() {
         for (bool filled : { false, true }) {
             float ix = L;
             for (const wchar_t* name : iconNames) {
-                // filled 表里的名字是 *_filled；直接拿 *_regular 去查会命中 Regular 码位，
-                // 再用 Filled 字体画出来就是另一个图标——之前那排乱掉的图标就是这么来的。
                 std::wstring key(name);
                 if (filled) {
                     size_t at = key.rfind(L"_regular");
@@ -518,13 +487,12 @@ void BuildFoundation() {
                 ic->SetGlyph(cp);
                 ic->SetSize(px);
                 ic->Arrange(Rect(ix, y + (32.f - px), px, px));
-                ix += 32.f + 28.f;      // 固定步长，不同尺寸才排得齐
+                ix += 32.f + 28.f;  // 固定步长，不同尺寸才排得齐
             }
             y += 28.f;
         }
     }
 
-    // ---- Badge ----
     {
         y += 8.f;
         auto* s3 = Section(L"Badge · 圆点 / 数字 / 文本");
@@ -546,7 +514,6 @@ void BuildFoundation() {
         y += rowH + 8.f;
     }
 
-    // ---- Tag ----
     {
         y += 8.f;
         auto* s4 = Section(L"Tag · 常态 / 可关闭 / 选中 / 禁用");
@@ -567,7 +534,6 @@ void BuildFoundation() {
         y += 24.f + 8.f;
     }
 
-    // ---- Divider ----
     {
         y += 8.f;
         auto* s5 = Section(L"Divider · 横线分组，竖线切分同一行内容");
@@ -587,14 +553,12 @@ void BuildFoundation() {
         y += 20.f + 8.f;
     }
 
-    // ---- Avatar ----
     {
         y += 8.f;
         auto* s6 = Section(L"PersonPicture · 40 / 32 / 24 三档，圆形与方形；位图 / 缩写 / 图标三路源，右下角在线状态点");
         Layout(s6, L, y, W); y += 22.f;
 
         float x = L;
-        // 位图头像排第一个：和后面的缩写头像对比着看，能看出是"图"不是"字"
         {
             auto* av = Add(new Avatar());
             av->SetSource(L"assets\\avatar.png");
@@ -625,11 +589,10 @@ void BuildFoundation() {
             av->Arrange(Rect(x, y + (40.f - a.size), a.size, a.size));
             x += a.size + 12.f;
         }
-        // 没人像：用 person 图标占位
         {
             auto* av = Add(new Avatar());
             av->SetSize(40.f);
-            av->SetIcon(62910);   // person_24_regular
+            av->SetIcon(62910);  // person_24_regular
             av->SetColor(Color::Hex(0xFF6B6B6B));
             av->Arrange(Rect(x, y, 40.f, 40.f));
             x += 40.f + 12.f;
@@ -643,7 +606,6 @@ void BuildFoundation() {
         y += 38.f;
     }
 
-    // ---- Skeleton ----
     {
         y += 8.f;
         auto* s7 = Section(L"Skeleton · 呼吸态，宽度按行内容给");
@@ -659,7 +621,6 @@ void BuildFoundation() {
         y += 4.f;
     }
 
-    // ---- Spinner ----
     {
         y += 8.f;
         auto* s8 = Section(L"Spinner · 16 / 24 / 32 三档");
@@ -675,7 +636,6 @@ void BuildFoundation() {
         y += 30.f + 16.f;
     }
 
-    // ---- ProgressRing / ProgressBar ----
     {
         auto* s9 = Section(L"ProgressRing · 不确定态弧长呼吸 + 旋转；确定态吃 Value");
         Layout(s9, L, y, W); y += 22.f;
@@ -731,7 +691,6 @@ void BuildFoundation() {
         y += 6.f;
     }
 
-    // ---- Border ----
     {
         auto* s11 = Section(L"Border · 背景 / 描边 / 圆角 / 内边距；ContentRect 给宿主算内层位置");
         Layout(s11, L, y, W); y += 22.f;
@@ -762,7 +721,6 @@ void BuildFoundation() {
         y += 78.f + 44.f;
     }
 
-    // ---- Image ----
     {
         auto* s12 = Section(L"Image · WIC 解码；Uniform 留白 / UniformToFill 裁切 / 无图占位");
         Layout(s12, L, y, W); y += 22.f;
@@ -797,7 +755,6 @@ void BuildFoundation() {
 void BuildInput() {
     float L = g.contentX, W = g.contentW, y = 108.f;
 
-    // ---- Button ----
     auto* s1 = Section(L"Button · primary / secondary / subtle / transparent + 图标 + 禁用");
     Layout(s1, L, y, W); y += 24.f;
 
@@ -823,7 +780,6 @@ void BuildInput() {
     }
     y += 32.f + 14.f;
 
-    // ---- Link ----
     auto* s2 = Section(L"HyperlinkButton · 常态 / 已访问 / 带图标 / 禁用，悬停出现下划线");
     Layout(s2, L, y, W); y += 24.f;
     {
@@ -843,7 +799,7 @@ void BuildInput() {
 
         auto* linkI = Add(new Link());
         linkI->SetText(L"打开 GitHub");
-        linkI->SetGlyph(63152);   // share_24_regular
+        linkI->SetGlyph(63152);  // share_24_regular
         Size wi = linkI->Measure(Size{ 240.f, 40.f }, &g.r);
         linkI->Arrange(Rect(lx, y, wi.w, wi.h));
         lx += wi.w + 24.f;
@@ -856,7 +812,6 @@ void BuildInput() {
     }
     y += 22.f + 14.f;
 
-    // ---- Checkbox ----
     auto* s3 = Section(L"Checkbox · 未选 / 已选 / 半选 / 禁用");
     Layout(s3, L, y, W); y += 24.f;
     x = L;
@@ -872,7 +827,6 @@ void BuildInput() {
     }
     y += 20.f + 14.f;
 
-    // ---- Radio ----
     auto* s4 = Section(L"Radio · 同组互斥，点击已选不取消");
     Layout(s4, L, y, W); y += 24.f;
     x = L;
@@ -901,7 +855,6 @@ void BuildInput() {
     }
     y += 20.f + 14.f;
 
-    // ---- Switch ----
     auto* s5 = Section(L"Switch · 关 / 开 / 禁用，滑块减速过渡");
     Layout(s5, L, y, W); y += 24.f;
     x = L;
@@ -915,7 +868,6 @@ void BuildInput() {
     }
     y += 20.f + 14.f;
 
-    // ---- Slider ----
     auto* s6 = Section(L"Slider · 点击定位 / 拖动 / Shift + 方向键");
     Layout(s6, L, y, W); y += 24.f;
     {
@@ -938,7 +890,6 @@ void BuildInput() {
     }
     y += 32.f + 12.f;
 
-    // ---- Input ----
     auto* s8 = Section(L"Input · 占位 / 已有文本 / 禁用；支持选区、Ctrl+A·C·X·V、双击选词、IME 组字");
     Layout(s8, L, y, W); y += 24.f;
     {
@@ -961,14 +912,13 @@ void BuildInput() {
 }
 
 namespace {
-// 行内占位：StackPanel 只有统一 gap，分隔线两侧要不同间距时用它填一格
 class Spacer : public Control {
 public:
     Spacer() : Control("spacer") { A11y().role = "none"; }
     Size Measure(const Size&, Renderer*) override { return Size{}; }
     void Paint(Renderer&, DrawList&, const StyleSnapshot&) override {}
 };
-} // namespace
+}
 
 // 第二页（新模型）：整页就是一个虚拟列表。
 // 8 个 section 描述完就完了，视口外的那几段连控件都不存在，
@@ -988,7 +938,6 @@ void BuildButtonsSections() {
         g_icons.Glyph(L"arrow_download_24_regular", &download);
     }
 
-    // 下拉菜单整页共用一份：同一时刻只可能开一个，跟着 Gallery 活过 Build
     g.popMenu = std::make_unique<Menu>();
     g.popMenu->AttachTheme(&g.theme);
     g.popMenu->SetCheckGlyph(check);
@@ -1017,7 +966,6 @@ void BuildButtonsSections() {
             if (auto* d = dynamic_cast<DropDownButton*>(anchor)) d->SetExpanded(false);
             else if (auto* s = dynamic_cast<SplitButton*>(anchor)) s->SetExpanded(false);
             g.pendingPage = -1;
-            // 段可能已经被回收，别去碰 anchor 的边界，整窗重绘一次最省事
             g.dirtyAcc = g.dirtyAcc.Union(g.client);
         });
     };
@@ -1034,7 +982,6 @@ void BuildButtonsSections() {
         c->SetGap(gap);
         return c;
     };
-    // 分隔线两边的空档：StackPanel 只有统一 gap，这里塞一个固定宽的占位
     auto spacer = [](StackPanel* into, float w) {
         auto* s = new Spacer();
         into->AddChild(s);
@@ -1043,7 +990,6 @@ void BuildButtonsSections() {
 
     std::vector<SectionPage::Entry> secs;
 
-    // ---- ToggleButton ----
     secs.push_back({ L"ToggleButton · 点击切换 on/off，选中走浅主色底 + 主色描边", L"", 104.f,
                      [row, column, check, gear] {
                          auto* c = column(10.f);
@@ -1085,13 +1031,11 @@ void BuildButtonsSections() {
                          return c;
                      } });
 
-    // ---- RepeatButton ----
     secs.push_back({ L"RepeatButton · 按住 600ms 后每 60ms 连发，适合 +/- 计数", L"", 56.f,
                      [row] {
                          auto* r = row(12.f);
                          auto* rb = new RepeatButton();
                          rb->SetText(L"按住 +10  →  0");
-                         // 计数放控件外面：段被回收再建回来时不该接着上一轮的数字
                          auto n = std::make_shared<int>(0);
                          rb->SetOnPress([rb, n] {
                              *n += 10;
@@ -1104,7 +1048,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- DropDownButton ----
     secs.push_back({ L"DropDownButton · 箭头贴右侧，点开直接弹菜单", L"", 56.f,
                      [row, chevron, filter, openMenu] {
                          auto* r = row(12.f);
@@ -1127,7 +1070,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- SplitButton ----
     secs.push_back({ L"SplitButton · 主段执行、下拉段弹菜单，两段各自响应悬停", L"", 56.f,
                      [row, chevron, download, openMenu] {
                          auto* r = row(12.f);
@@ -1152,7 +1094,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- ToggleSplitButton ----
     secs.push_back({ L"ToggleSplitButton · 下拉段切换选中，图标在「勾 / 箭头」之间互换", L"", 56.f,
                      [row, chevron, check] {
                          auto* r = row(12.f);
@@ -1170,7 +1111,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- 变体 ----
     secs.push_back({ L"变体 · Primary / Secondary / Subtle / Transparent", L"", 56.f,
                      [row] {
                          auto* r = row(12.f);
@@ -1189,7 +1129,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- 纯图标按钮 ----
     secs.push_back({ L"纯图标按钮 · 32×32 方形，图标居中", L"", 44.f,
                      [row, undo, redo, gear, filter] {
                          auto* r = row(8.f);
@@ -1207,7 +1146,6 @@ void BuildButtonsSections() {
                          return r;
                      } });
 
-    // ---- AppBarButton 家族 ----
     secs.push_back({ L"AppBarButton · 图标在上、标签在下；分隔线切段；紧凑模式只剩图标", L"", 64.f,
                      [row, spacer] {
                          auto* r = row(2.f);
@@ -1261,13 +1199,11 @@ void BuildButtonsSections() {
     page->SetSections(std::move(secs));
 }
 
-// 第四页：字段家族
 void BuildFields() {
     float L = g.contentX, W = g.contentW, y = 108.f;
     uint32_t eye = 0;
     if (g_hasIcons) g_icons.Glyph(L"eye_24_regular", &eye);
 
-    // ---- PasswordBox ----
     auto* s3 = Section(L"PasswordBox · 眼睛按钮切换明文，悬停有底");
     Layout(s3, L, y, W); y += 26.f;
     {
@@ -1292,7 +1228,6 @@ void BuildFields() {
     }
     y += 44.f;
 
-    // ---- NumberBox ----
     auto* s4 = Section(L"NumberBox · 上下步进，越界夹到 Range");
     Layout(s4, L, y, W); y += 26.f;
     {
@@ -1316,7 +1251,6 @@ void BuildFields() {
     }
     y += 48.f;
 
-    // ---- AutoSuggestBox ----
     auto* s5 = Section(L"AutoSuggestBox · 输入出建议，↑↓ 选择，回车落定，点外面收起");
     Layout(s5, L, y, W); y += 26.f;
     {
@@ -1329,12 +1263,11 @@ void BuildFields() {
     }
     y += 48.f;
 
-    // ---- TimePicker ----
     auto* s6 = Section(L"TimePicker · 点开弹两列选择器，↑↓ 换小时、←→ 换分钟");
     Layout(s6, L, y, W); y += 26.f;
     {
         auto* tp = Add(new TimePicker());
-        tp->SetGlyph(62174);   // clock_24_regular
+        tp->SetGlyph(62174);  // clock_24_regular
         tp->SetTime(9, 30);
         tp->Arrange(Rect(L, y, 140.f, 32.f));
     }
@@ -1347,12 +1280,11 @@ void BuildFields() {
     }
     y += 48.f;
 
-    // ---- DatePicker ----
     auto* s7 = Section(L"DatePicker · 点开日历，翻月自动跨年，点日期即落定");
     Layout(s7, L, y, W); y += 26.f;
     {
         auto* dp = Add(new DatePicker());
-        dp->SetGlyph(57935);   // calendar_ltr_24_regular
+        dp->SetGlyph(57935);  // calendar_ltr_24_regular
         dp->SetDate(2026, 12, 4);
         dp->Arrange(Rect(L, y, 170.f, 32.f));
     }
@@ -1365,7 +1297,6 @@ void BuildFields() {
     }
     y += 48.f;
 
-    // ---- ColorPicker ----
     auto* s8 = Section(L"ColorPicker · 点开色板，8 色相 × 5 明度加中性灰");
     Layout(s8, L, y, W); y += 26.f;
     {
@@ -1382,7 +1313,6 @@ void BuildFields() {
     y += 48.f;
 }
 
-// 第五页：选择与浮层
 void BuildOverlay() {
     float L = g.contentX, W = g.contentW, y = 108.f;
     uint32_t chevron = 0, check = 0, copy = 0, edit = 0, share = 0, del = 0, settings = 0;
@@ -1402,7 +1332,6 @@ void BuildOverlay() {
         g_icons.Glyph(L"dismiss_24_regular", &bClose);
     }
 
-    // ---- ComboBox ----
     auto* s1 = Section(L"ComboBox（点开弹菜单，上下键直接换，回车落定，Esc 收起）");
     Layout(s1, L, y, W); y += 26.f;
     {
@@ -1430,7 +1359,6 @@ void BuildOverlay() {
     }
     y += 44.f;
 
-    // ---- ComboBox 长列表：条目超过视口就该出滚动条 ----
     {
         auto* sLong = Section(L"ComboBox · 长列表（超出视口时右侧滚动）");
         Layout(sLong, L, y, W); y += 26.f;
@@ -1444,7 +1372,6 @@ void BuildOverlay() {
         y += 32.f + 20.f;
     }
 
-    // ---- Menu ----
     auto* s2 = Section(L"Menu（图标 / 快捷键 / 勾选 / 分隔线 / 危险项）");
     Layout(s2, L, y, W); y += 26.f;
     {
@@ -1479,7 +1406,6 @@ void BuildOverlay() {
     }
     y += 44.f;
 
-    // ---- MessageBar ----
     auto* s4 = Section(L"MessageBar（四态：信息 / 成功 / 警告 / 错误）");
     Layout(s4, L, y, W); y += 26.f;
     {
@@ -1511,7 +1437,6 @@ void BuildOverlay() {
         y += 10.f;
     }
 
-    // ---- Popover / Dialog（同一行，省地方）----
     auto* s5 = Section(L"Popover / Dialog（通用浮层 · 模态对话框）");
     Layout(s5, L, y, W); y += 26.f;
     {
@@ -1559,7 +1484,6 @@ void BuildOverlay() {
     }
     y += 52.f;
 
-    // ---- 滚动行为 ----
     {
         auto* s10 = Section(L"滚动 · 内容一动浮层就收起，不留悬在半空的下拉");
         Layout(s10, L, y, W); y += 24.f;
@@ -1592,15 +1516,11 @@ void CopyToClipboard(const std::wstring& s) {
     CloseClipboard();
 }
 
-// 第七页：图标总览
-// 设置页：深浅色 + 材质开关。改完不在这里重建（回调正在控件自己的代码里跑），
-// 统一置 needRebuild 交给主循环。
 void BuildSettings() {
     const float L = g.contentX;
     const float W = 560.f;
     float y = 112.f;
 
-    // ---- 外观 ----
     auto* s1 = Section(L"外观 · 深浅色");
     Layout(s1, L, y, W); y += 24.f;
     {
@@ -1627,7 +1547,6 @@ void BuildSettings() {
     }
     y += 20.f + 24.f;
 
-    // ---- 窗口底材质 ----
     auto* s2 = Section(L"窗口底材质");
     Layout(s2, L, y, W); y += 24.f;
     {
@@ -1657,7 +1576,6 @@ void BuildSettings() {
         y += 20.f + 24.f;
     }
 
-    // ---- 浮层材质 ----
     auto* s3 = Section(L"浮层材质");
     Layout(s3, L, y, W); y += 24.f;
     {
@@ -1685,7 +1603,6 @@ void BuildSettings() {
         y += 20.f + 24.f;
     }
 
-    // ---- 说明 ----
     auto* s4 = Section(L"说明");
     Layout(s4, L, y, W); y += 24.f;
     {
@@ -1697,9 +1614,6 @@ void BuildSettings() {
     }
 }
 
-// ---------------------------------------------------------------- 列表与滚动
-
-// 一行现值：内容由 lambda 现算，用来显示虚拟化的实时读数
 class StatText : public Control {
 public:
     StatText() : Control("stattext") {}
@@ -1718,9 +1632,6 @@ private:
     std::function<std::wstring()> f_;
 };
 
-// 第六页：布局面板。整页交给一个 Grid 托管，六张卡片分别是
-// Grid / WrapPanel / Canvas / StackPanel / Masonry / Flex 的对照 —— 这一页
-// 本身就是"容器可以嵌套、子控件由容器布局"的实物证明。
 void BuildLayoutPanels() {
     const float L = g.contentX, W = g.contentW;
 
@@ -1736,7 +1647,6 @@ void BuildLayoutPanels() {
         return x;
     };
 
-    // 卡片壳：标题 / 说明 / 内容。padding 与间距都交给 StackPanel 自己算
     auto card = [&](const wchar_t* title, const wchar_t* note, Control* body) {
         auto* p = new StackPanel();
         p->SetPadding(Insets(16.f));
@@ -1755,7 +1665,6 @@ void BuildLayoutPanels() {
         return b;
     };
 
-    // ---- Grid：auto / * / 固定，外加一个跨列
     auto* gd = new Grid();
     gd->SetColumns("auto,*,84");
     gd->SetRows("auto,auto");
@@ -1773,7 +1682,6 @@ void BuildLayoutPanels() {
         gd->SetCellStretch(span, false);
     }
 
-    // ---- WrapPanel：标签按可用宽自动换行
     auto* wp = new WrapPanel();
     wp->SetGap(8.f, 8.f);
     {
@@ -1786,7 +1694,6 @@ void BuildLayoutPanels() {
         }
     }
 
-    // ---- Canvas：绝对定位，坐标自己给
     auto* cv = new Canvas();
     {
         struct Pos { float x, y; const wchar_t* t; const char* v; };
@@ -1802,14 +1709,12 @@ void BuildLayoutPanels() {
         }
     }
 
-    // ---- StackPanel：一维排布，垂直三段
     auto* vp = new StackPanel();
     vp->SetGap(8.f);
     vp->AddChild(chip(L"第一段", "primary"));
     vp->AddChild(chip(L"第二段", "secondary"));
     vp->AddChild(chip(L"第三段", "subtle"));
 
-    // ---- MasonryPanel：最矮列优先，高度自己长
     auto* ms = new MasonryPanel();
     ms->SetColumns(3);
     ms->SetGap(10.f, 10.f);
@@ -1863,7 +1768,6 @@ void BuildLayoutPanels() {
         }
     }
 
-    // ---- FlexPanel：grow 吃剩余 + SpaceBetween 两端撑开
     auto* fx = new StackPanel();
     fx->SetGap(10.f);
     {
@@ -1889,7 +1793,6 @@ void BuildLayoutPanels() {
         fx->AddChild(rowB);
     }
 
-    // ---- ScrollView 横向：一排卡片宽过视口，左右能滚
     auto* hs = new ScrollView();
     hs->SetAxis(ScrollAxis::X);
     hs->SetFixedHeight(104.f);
@@ -1931,7 +1834,6 @@ void BuildLayoutPanels() {
         hs->SetContent(strip);
     }
 
-    // ---- Viewbox：原始尺寸排、绘制时整体缩放
     auto* vb = new Viewbox();
     vb->SetStretch(Viewbox::Stretch::Uniform);
     {
@@ -1949,13 +1851,12 @@ void BuildLayoutPanels() {
         vb->AddChild(inner);
     }
 
-    // ---- Grid 的轨道 min/max：中间夹住，余量再均分给两边
     auto* gm = new Grid();
     gm->SetColumns("*,*,*");
     gm->SetRows("auto,auto");
     gm->SetGap(8.f, 8.f);
-    gm->SetColumnSize(0, 80.f, 0.f);    // 左边至少 80
-    gm->SetColumnSize(1, 0.f, 96.f);    // 中间最多 96
+    gm->SetColumnSize(0, 80.f, 0.f);  // 左边至少 80
+    gm->SetColumnSize(1, 0.f, 96.f);  // 中间最多 96
     {
         auto* a = chip(L">= 80", "secondary");
         auto* b = chip(L"<= 96", "secondary");
@@ -1964,21 +1865,17 @@ void BuildLayoutPanels() {
         gm->AddChild(b); gm->SetCell(b, 0, 1);
         gm->AddChild(c); gm->SetCell(c, 0, 2);
 
-        // 第二行整行跨列，让这一格有高度：min/max 说的是列，行也吃同一套
         auto* d = chip(L"整行跨三列 · rows 用 auto", "subtle");
         gm->AddChild(d); gm->SetCell(d, 1, 0, 1, 3);
     }
 
-    // 七个布局容器加一段说明会超出页面，整块塞进滚动容器：这也顺手证明了
-    // 布局面板可以整体放进 ScrollView。
     const float pageH = (std::max)(320.f, g.client.h - 108.f - 16.f);
     auto* sv = Add(new ScrollView());
     sv->SetFixedHeight(pageH);
 
-    auto* col = new StackPanel();   // 归 sv 所有，不进 g.owned
+    auto* col = new StackPanel();  // 归 sv 所有，不进 g.owned
     col->SetGap(16.f);
 
-    // 两列一行：一个 Grid 管一对卡片
     auto row = [&](Control* a, Control* b) {
         auto* g2 = new Grid();
         g2->SetColumns("1*,1*");
@@ -2013,7 +1910,6 @@ void BuildLayoutPanels() {
         12.f, 400, true);
     col->AddChild(note);
 
-    // 卡片底：ScrollView 自己不开 card，免得和卡片的描边叠成两层
     sv->SetContent(col);
     Layout(sv, L, 108.f, W, pageH);
     {
@@ -2041,12 +1937,9 @@ void BuildLayoutPanels() {
     }
 }
 
-// 第十一页：折叠与路径。Expander / BreadcrumbBar / SelectorBar
 void BuildStructureExtras() {
     const float L = g.contentX, W = g.contentW;
 
-    // framed=true 是卡片：整块 16 内边距 + 底 + 描边。
-    // framed=false 只把标题压 16，body 直接满宽（Expander 自己就是卡片）
     auto plate = [](const wchar_t* title, const wchar_t* note, Control* body, bool framed) {
         auto* p = new StackPanel();
         p->SetGap(8.f);
@@ -2072,7 +1965,6 @@ void BuildStructureExtras() {
         return plate(title, note, body, true);
     };
 
-    // ---- Expander：一个默认展开、一个收起
     auto* exWrap = new StackPanel();
     exWrap->SetGap(12.f);
     {
@@ -2106,7 +1998,6 @@ void BuildStructureExtras() {
         exWrap->AddChild(ex2);
     }
 
-    // ---- BreadcrumbBar：正常宽 / 窄到折叠
     auto* bcWrap = new StackPanel();
     bcWrap->SetGap(14.f);
     {
@@ -2129,7 +2020,6 @@ void BuildStructureExtras() {
         bcWrap->AddChild(tip);
     }
 
-    // ---- SelectorBar：默认 + 等宽
     auto* sbWrap = new StackPanel();
     sbWrap->SetGap(18.f);
     {
@@ -2149,9 +2039,8 @@ void BuildStructureExtras() {
         sbWrap->AddChild(tip);
     }
 
-    auto* col = new StackPanel();   // 页面根，展开动画靠它让位
+    auto* col = new StackPanel();  // 页面根，展开动画靠它让位
     col->SetGap(16.f);
-    // 这一块不套卡：两个 Expander 本身就是卡片，再包一层就成了双描边
     col->AddChild(plate(L"Expander · 折叠面板",
                         L"header 整行可点，右侧 chevron 从指右转到指下；内容高度是真动画，折叠时不占布局、不吃点击。",
                         exWrap, false));
@@ -2178,7 +2067,6 @@ void BuildStructureExtras() {
     Layout(col, L, 108.f, W);
 }
 
-// 第十二页：窗口壳与分页。TitleBar / PagerControl / PipsPager
 void BuildWindowChrome() {
     const float L = g.contentX, W = g.contentW;
 
@@ -2197,7 +2085,6 @@ void BuildWindowChrome() {
         return p;
     };
 
-    // ---- TitleBar ----
     auto* tbWrap = new StackPanel();
     tbWrap->SetGap(10.f);
     {
@@ -2224,7 +2111,7 @@ void BuildWindowChrome() {
         auto* tb2 = new TitleBar();
         tb2->SetTitle(L"设计稿 · 深色版");
         tb2->SetSubtitle(L"未保存");
-        tb2->SetMaximized(true);   // 中间那颗变"还原"，图标也换成两个错位矩形
+        tb2->SetMaximized(true);  // 中间那颗变"还原"，图标也换成两个错位矩形
         tbWrap->AddChild(tb2);
         tbWrap->AddChild(tbOut);
 
@@ -2234,7 +2121,6 @@ void BuildWindowChrome() {
         tbWrap->AddChild(tip);
     }
 
-    // ---- PagerControl ----
     auto* pgWrap = new StackPanel();
     pgWrap->SetGap(14.f);
     {
@@ -2262,7 +2148,6 @@ void BuildWindowChrome() {
         pgWrap->AddChild(tip);
     }
 
-    // ---- PipsPager ----
     auto* pipsWrap = new StackPanel();
     pipsWrap->SetGap(14.f);
     {
@@ -2298,7 +2183,6 @@ void BuildWindowChrome() {
                         L"控件自己只管画和认出点了哪个键。",
                         tbWrap));
 
-    // ---- MenuBar ----
     auto* mbWrap = new StackPanel();
     mbWrap->SetGap(10.f);
     {
@@ -2348,7 +2232,6 @@ void BuildWindowChrome() {
         mbWrap->AddChild(tip);
     }
 
-    // ---- TabView ----
     auto* tvWrap = new StackPanel();
     tvWrap->SetGap(10.f);
     {
@@ -2387,7 +2270,6 @@ void BuildWindowChrome() {
             body->AddChild(d);
             tv->SetContent(idx, body);
             tv->SetSelectedIndex(idx);
-            // 标签变多了，让父容器把布局重跑一遍
             tv->InvalidateChildLayout(tv);
             tv->Arrange(tv->Bounds());
         });
@@ -2404,7 +2286,6 @@ void BuildWindowChrome() {
         tvWrap->AddChild(tip);
     }
 
-    // ---- CommandBarFlyout ----
     auto* cbWrap = new StackPanel();
     cbWrap->SetGap(12.f);
     {
@@ -2443,7 +2324,6 @@ void BuildWindowChrome() {
 
         cbWrap->AddChild(buildBar(kWide, (int)(sizeof(kWide) / sizeof(kWide[0])), 48.f));
 
-        // 窄的那条：只给 180 宽，后面几条自动收进 "…"
         auto* narrowBox = new Grid();
         narrowBox->SetColumns("180");
         narrowBox->SetRows("48");
@@ -2477,7 +2357,6 @@ void BuildWindowChrome() {
     row->SetCell(cPips, 0, 1);
     col->AddChild(plate(L"MenuBar · 菜单栏",
                         L"一排菜单名字，点开是 Menu；开着时横移换菜单。", mbWrap));
-    // TabView 得坐在页面底上：它的选中标签是三级实底，压在白卡里会跟卡底糊成一片
     {
         auto* tvBlock = new StackPanel();
         tvBlock->SetGap(8.f);
@@ -2519,12 +2398,10 @@ void BuildLists() {
     Layout(s1, L, y, leftW);
     y += 24.f;
 
-    // 滚动容器：固定高 420，内容比它长得多
     auto* sv = Add(new ScrollView());
     sv->SetFixedHeight(420.f);
     sv->SetCard(true);
 
-    // 列表归 ScrollView 管（SetContent 转移所有权），这里只留裸指针读数据
     auto* list = new VirtualList();
     list->SetRowHeight(56.f);
     list->SetItemCount(12000);
@@ -2552,7 +2429,6 @@ void BuildLists() {
             sv->ScrollTo((float)_wtof(v));
     }
 
-    // ---- 右侧读数
     auto* s2 = Section(L"虚拟化读数");
     const float secW = rightW;
     float ry = 108.f;
@@ -2605,8 +2481,6 @@ void BuildLists() {
     }
 }
 
-// ---------------------------------------------------------------- 虚拟滚动
-
 namespace {
 
 StackPanel* VCard() {
@@ -2640,9 +2514,8 @@ Text* KidText(Control* c, int i) {
     return i < (int)k.size() ? dynamic_cast<Text*>(k[(size_t)i]) : nullptr;
 }
 
-} // namespace
+}
 
-// 每种块自己组装一份控件树。子控件归 StackPanel 所有，不用另找地方挂。
 Control* MakeBlock(int kind) {
     StackPanel* card = VCard();
     switch (kind) {
@@ -2761,7 +2634,6 @@ void BuildVirtual() {
     vs->SetGap(12.f);
     vs->SetEstimate(150.f);
     vs->SetKindProvider([](int i) { return i % 5; });
-    // 没量过之前先给个估值：不同种的块高度差得很多，估准了滚动条才不抖
     vs->SetHeightProvider([](int i, float) -> float {
         switch (i % 5) {
         case 0: return 160.f;
@@ -2781,7 +2653,6 @@ void BuildVirtual() {
             sv->ScrollTo((float)_wtof(v));
     }
 
-    // 右侧读数贴在页头下面（不塞进列表，才能一直看见）
     const float rx = L + W - 210.f;
     float ry = 108.f;
     auto* live = Add(new StatText());
@@ -2828,7 +2699,6 @@ void BuildIcons() {
     g_iconGrid = grid;
     grid->SetOnStatus([status, prev, next](const std::wstring& s) {
         status->SetText(s);
-        // 页码变了就顺手同步翻页按钮的禁用态，免得第一页还能点"上一页"
         const int pc = g_iconGrid ? g_iconGrid->PageCount() : 1;
         const int pg = g_iconGrid ? g_iconGrid->Page() : 0;
         prev->SetStateBit(ControlState::Disabled, pg <= 0);
@@ -2839,7 +2709,6 @@ void BuildIcons() {
         grid->SetAll(g_icons.Names());
         grid->Report();
     }
-    // 一屏 7 行，翻页而不是滚一堵墙
     grid->Arrange(Rect(L, y + 76.f, W, 7 * 68.f));
 
     {
@@ -2982,12 +2851,9 @@ void Build() {
     case 9: BuildSettings(); break;
     case 10: BuildStructureExtras(); break;
     case 11: BuildWindowChrome(); break;
-    default: break;   // 占位页只有标题和副标题
+    default: break;  // 占位页只有标题和副标题
     }
 
-    // 记下原始位置并算出可滚范围。内容控件指"在内容区里的"，左导航不算。
-    // 标题栏先建：它要一起进 baseRects，不然 ApplyScroll 的尺寸检查会直接放弃。
-    // 自绘标题栏贴在客户区顶上，不进内容滚动（x=0 天然被 IsScrolled 排除）
     if (g.customFrame) {
         auto* tb = Add(new TitleBar());
         tb->SetTitle(L"XGStudio UI Pro · 组件画廊");
@@ -3021,7 +2887,6 @@ void Build() {
     }
     g.scrollMax = (std::max)(0.f, bottom + 24.f - g.client.B());
 
-    // 页头不吃滚动，但要让开标题栏，单独摆一次
     if (g.contentTop > 0.f) {
         for (Control* c : g.pinned) {
             const Rect& b = c->Bounds();
@@ -3033,7 +2898,6 @@ void Build() {
     ApplyScroll();
 }
 
-// 内容区控件（左导航之外的都算）
 inline bool IsScrolled(const Control* c) {
     if (std::find(g.pinned.begin(), g.pinned.end(), c) != g.pinned.end()) return false;
     return c->Bounds().x >= g.contentX - 1.f;
@@ -3054,23 +2918,13 @@ void ApplyScroll() {
 void ScrollTo(float y) {
     y = Clampf(y, 0.f, g.scrollMax);
     if (std::fabs(y - g.scrollTarget) < 0.01f) return;
-    // 真浮层（ComboBox 下拉、Menu、Popover、Dialog）按屏幕坐标摆位，跟不上内容滚动。
-    // 现在只有两个选择：跟着滚，或者滚一下就去掉。浮层跟着滚要么错位要么得重算锚点，
-    // 这里统一"滚了就收起"——先关再滚，免得关的时候按旧坐标重绘一次。
-    // 内联面板（AutoSuggestBox 的建议列表）挂在控件自己身上，天然跟着走，不在这里处理。
     HideTip();
     g.tipTarget = nullptr;
-    // 用带退场动画的版本：浮层是缩小淡出的，不是"啪"一下没了
     PopupHost::Instance().CloseAllAnimated();
-    // 只记目标，实际位移由主循环按 60fps 追。滚轮一次 72 DIP 直接瞬移的话，
-    // 眼睛看到的是"跳一格"，那就是"卡"的来源；追帧之后是滑过去的。
     g.scrollTarget = y;
 }
 
-// ============================ 窗口级滚动条 ============================
-// 静息时只是一根 2px 的细线（Win11 的观感），指针进右侧 12px 条带才展开成 8px，
-// 并把上下两颗箭头露出来。箭头是 Win10/UWP 的做法，用户明确要，别删。
-constexpr float kCardX = 220.f;       // 导航栏宽，卡片从这里开始
+constexpr float kCardX = 220.f;  // 导航栏宽，卡片从这里开始
 constexpr float kBarStripW = 12.f;
 
 Rect CardRect() {
@@ -3095,8 +2949,8 @@ Rect ScrollDirtyRect() {
 
 struct BarLayout {
     Rect strip, thumb, up, down;
-    float travelTop = 0.f;   // thumb 能走的起点
-    float travel = 0.f;      // thumb 能走的距离
+    float travelTop = 0.f;  // thumb 能走的起点
+    float travel = 0.f;  // thumb 能走的距离
     bool open = false;
     bool ok = false;
 };
@@ -3137,7 +2991,6 @@ void PaintBar(DrawList& dl) {
     dl.FillRound(b.thumb, b.thumb.w * 0.5f, c);
 
     if (!b.open) return;
-    // 展开态：一根 2px 轨道把上下箭头连起来，箭头用两条短线画（和 chevron 同一套）
     if (b.down.y > b.up.B())
         dl.FillRound(Rect(b.strip.CX() - 1.f, b.up.B(), 2.f, b.down.y - b.up.B()), 1.f,
                      Color::Black(g.dark ? 0.10f : 0.06f));
@@ -3151,7 +3004,6 @@ void PaintBar(DrawList& dl) {
     dl.Line(Point(cx, cy2 + 2.f), Point(cx + a, cy2 - 2.f), 1.f, arrow);
 }
 
-// 按下被滚动条吃掉就返回 true（宿主别再把它当内容点击）
 bool BarDown(const Point& p) {
     if (g.scrollMax <= 0.f) return false;
     const Rect strip = BarStrip();
@@ -3170,7 +3022,6 @@ bool BarDown(const Point& p) {
         g.barDrag = true;
         g.barGrab = p.y - b.thumb.y;
     } else {
-        // 轨道空白：朝点击方向翻一屏
         ScrollTo(g.scrollTarget + (p.y < b.thumb.y ? -1.f : 1.f) * g.client.h * 0.9f);
     }
     Paint(strip.Inflate(4.f));
@@ -3200,9 +3051,6 @@ bool BarMove(const Point& p) {
 
 void Paint(const Rect& dirty) {
     g.dl.Reset();
-    // Fluent 的窗口壳：导航栏不是一块独立面板，它和窗口底是同一层颜色，一路连过去。
-    // 主内容区是一张压在右下角的卡片，右边和下边故意伸出窗口，所以只看得到左上那个圆角。
-    // 叠了材质（Mica）的时候不填底色，把壁纸层让出来。
     if (g.r.Backdrop() == Renderer::kNoMaterial)
         g.dl.FillRect(g.client, g.theme.ColorOf("shell.bg", kBg));
 
@@ -3236,15 +3084,13 @@ void Paint(const Rect& dirty) {
     paintPass(false, false);
     paintPass(false, true);
 
-    // 滚动条：静息 2px 细线；指针进右侧条带才展开到 8px 并露出上下箭头。
     PaintBar(g.dl);
 
-    PopupHost::Instance().Paint(g.r, g.dl);   // 浮层永远压在最上面
+    PopupHost::Instance().Paint(g.r, g.dl);  // 浮层永远压在最上面
     g.r.Draw(g.dl, dirty);
     if (!g.skipPresent) g.r.Present();
 }
 
-// 命中：可交互的控件，或带悬停反馈的 Tag
 Control* HitAt(const Point& p) {
     // 展开中的内联面板画在最上面，命中也要压过别人，不然点建议项会被下面的控件截走
     for (Control* c : g.all) {
@@ -3340,14 +3186,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
         ScreenToClient(hwnd, &pt);
         const Point p((float)pt.x, (float)pt.y);
-        // 顶部 32 里，除了四个键以外都是拖拽区；双击最大化、拖到边缘吸附交给系统
         if (g.titleBar->IsDragArea(p)) return HTCAPTION;
         return hit;
     }
     case WM_ERASEBKGND:
         return 1;
     case WM_ACTIVATE:
-        // Mica 跟着窗口激活态走：失焦去饱和、回到前台复原
         if (g.r.Ready()) {
             g.r.SetBackdropActive(LOWORD(wp) != WA_INACTIVE);
             Paint(g.client);
@@ -3364,7 +3208,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_MOUSEMOVE: {
         Point p((float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp));
-        if (PopupHost::Instance().PointerMove(p)) return 0;   // 浮层里的事件不往页面传
+        if (PopupHost::Instance().PointerMove(p)) return 0;  // 浮层里的事件不往页面传
         if (BarMove(p)) {
             // 条带也算窗口内：登记离开事件，否则从条带直接滑出窗口时收不到 MOUSELEAVE，
             // 滚动条会一直停在展开态。
@@ -3383,7 +3227,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SetHovered(hit);
         // 悬停控件自己也要知道鼠标在哪（Nav 的高亮靠这个）
         if (hit) hit->OnPointerMove(p);
-        // 拖动中的控件（Slider）要收到移动事件
         if (g.pressedCtrl && g.pressedCtrl != hit) {
             g.pressedCtrl->OnPointerMove(p);
             Paint(g.pressedCtrl->DamageBounds(g.r).Inflate(4.f));
@@ -3403,7 +3246,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (!g.barDrag) Paint(BarStrip().Inflate(4.f));
         }
         SetHovered(nullptr);
-        // 鼠标直接溜出窗口时收不到 MOUSEMOVE，提示会一直挂在屏幕上
         HideTip();
         g.tipTarget = nullptr;
         return 0;
@@ -3422,7 +3264,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_LBUTTONDOWN: {
         Point p((float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp));
-        if (BarDown(p)) return 0;                             // 点在滚动条上：拖 thumb / 点箭头 / 翻页
+        if (BarDown(p)) return 0;  // 点在滚动条上：拖 thumb / 点箭头 / 翻页
         Control* hit = HitAt(p);
         HideTip();
         if (PopupHost::Instance().PointerDown(p, hit)) {
@@ -3469,7 +3311,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             Paint(g.client);
             return 0;
         }
-        // 容器先吃：滚动容器/虚拟化列表在自己的矩形里接管滚轮
         const Point wp((float)pt.x, (float)pt.y);
         if (Control* hit = HitAt(wp)) {
             if (hit->OnWheel(wp, d)) { Paint(g.client); return 0; }
@@ -3554,15 +3395,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
     case WM_IME_CHAR:
-        return 0;   // 结果串已在 WM_IME_COMPOSITION 里提交
+        return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-} // namespace
+}
 
-// 崩溃现场落地：Release 挂掉只会剩一个 0xc0000005 偏移量，对不到自己写的哪一行。
-// 日志写在 exe 旁边，记模块 RVA 和栈回溯。
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep) {
     wchar_t path[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, path, MAX_PATH);
@@ -3617,9 +3456,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     }
     g.client = g.r.ClientRect();
 
-    // 官方 Fluent 图标字体：exe 旁边放 icons.ttf / icons.json 即可，不依赖系统装没装
     if (g.r.LoadFontFile(L"icons.ttf")) g_hasIcons = g_icons.LoadJson(L"icons.json");
-    // Filled 那一套是独立字体文件，族名也不同，两套可以同时挂
     g.r.LoadFontFile(L"icons-filled.ttf");
     g_icons.LoadJsonFilled(L"icons-filled.json");
 
@@ -3634,29 +3471,23 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         g.dirtyAcc = g.dirtyAcc.Union(c->DamageBounds(g.r).Inflate(3.f));
     });
 
-    // 浮层开/关一律整块重绘：遮罩一进一出，局部擦不干净
     PopupHost::Instance().SetInvalidateHook([](const Rect& d) {
         g.dirtyAcc = g.dirtyAcc.Union(d);
     });
 
     Build();
     Paint(g.client);
-    // XGUI_SHOT_HIDDEN=1：连 ShowWindow 都不做。窗口建出来但不显示，
-    // 桌面不会闪一下，帧耗时照样能测（绘制在显示之前就已经跑过一帧了）。
     {
         wchar_t hb[8] = {};
         if (GetEnvironmentVariableW(L"XGUI_SHOT_HIDDEN", hb, 8) == 0) ShowWindow(hwnd, SW_SHOW);
     }
 
-    // 无干扰截图模式：XGUI_SHOT_PAGE=5 XGUI_SHOT_FILE=out.png
-    // 不抢前台焦点、直接跑一帧存 PNG 就退出，省得反复用真实鼠标点窗口。
     {
         wchar_t pageBuf[16] = {};
         wchar_t fileBuf[MAX_PATH] = {};
         if (GetEnvironmentVariableW(L"XGUI_SHOT_PAGE", pageBuf, 16) > 0) {
             g.page = _wtoi(pageBuf);
             g.hiddenBars.clear();
-            // 外观初值也可以用环境变量压：XGUI_SHOT_DARK / XGUI_SHOT_BD / XGUI_SHOT_AC
             {
                 wchar_t b[8] = {};
                 g.dark = GetEnvironmentVariableW(L"XGUI_SHOT_DARK", b, 8) > 0;
@@ -3671,9 +3502,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                 g.r.SetBackdropActive(!inactive);
             }
             Build();
-            // XGUI_SHOT_SWITCH=dark|light：先按当前外观建一页，再真的切一次主题并重建。
-            // 截图路径原本在 Build 之前就把外观定死了，走不到"点设置页开关"那条路，
-            // 深色切换的崩溃只能靠这个复现。
             {
                 wchar_t sb[16] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SWITCH", sb, 16) > 0) {
@@ -3683,16 +3511,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     Build();
                 }
             }
-            // XGUI_SHOT_BAR=1：把窗口滚动条摆成"悬停展开"态，核对 8px 条 + 上下箭头
             {
                 wchar_t bb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_BAR", bb, 8) > 0) g.barHot = true;
             }
-            // XGUI_SHOT_PAGER=n：把第一个 PagerControl 翻到第 n 页，核对"点完仍然画得出来"
             {
                 wchar_t pb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_PAGER", pb, 8) > 0) {
-                    // 分页控件都埋在卡片 / StackPanel 里，得递归找
                     std::function<PagerControl*(Control*)> find = [&](Control* c) -> PagerControl* {
                         if (auto* pg = dynamic_cast<PagerControl*>(c)) return pg;
                         for (Control* ch : c->Children()) {
@@ -3707,7 +3532,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     if (pg) pg->SetPage(_wtoi(pb));
                 }
             }
-            // XGUI_SHOT_SUGGEST=1：展开建议面板。放在滚动之前，才能验证"展开后再滚"的行为
             {
                 wchar_t gb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SUGGEST", gb, 8) > 0) {
@@ -3720,7 +3544,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                 }
             }
-            // XGUI_SHOT_POP=1：摊开第 5 页那个 Popover，用来核对 Acrylic
             {
                 wchar_t pb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_POP", pb, 8) > 0 && g.popover && g.popAnchor) {
@@ -3728,7 +3551,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     g.popover->Open();
                 }
             }
-            // XGUI_SHOT_MENU=1：直接开第一个下拉按钮的菜单，用来核对菜单入场
             {
                 wchar_t mb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_MENU", mb, 8) > 0 && g.popMenu) {
@@ -3742,7 +3564,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                 }
             }
-            // XGUI_SHOT_OPEN=1 / OPEN2=1：布局完成后再摊开第一个 / 最后一个下拉
             {
                 wchar_t ob[8] = {}, ob2[8] = {};
                 const bool wantOpen = GetEnvironmentVariableW(L"XGUI_SHOT_OPEN", ob, 8) > 0;
@@ -3754,7 +3575,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                     if (wantOpen && !combos.empty()) {
                         combos.front()->OpenDrop();
-                        // 交互态截图：hover / press / key（值仍算真，照样会展开）
                         Popup* top = PopupHost::Instance().Top();
                         if (top) {
                             const Point rowPt(top->HitBounds().x + top->HitBounds().w * 0.5f,
@@ -3767,15 +3587,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     if (wantOpen2 && combos.size() > 1) combos.back()->OpenDrop();
                 }
             }
-            // XGUI_SHOT_STATE=hover|press：把"次按钮"挂成对应状态，离线核对悬停/按下色。
-            // 状态动画靠下面的 Tick 推到稳态，不用额外处理。
             {
                 wchar_t st[16] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_STATE", st, 16) > 0) {
                     bool press = wcscmp(st, L"press") == 0;
                     bool hover = wcscmp(st, L"hover") == 0;
                     if (press || hover) {
-                        // 次按钮和主按钮一起挂，同一张图里能直接比两种底色的按压
                         for (Button* b : { g.probeBtn, g.probePrimary }) {
                             if (!b) continue;
                             b->SetStateBit(press ? ControlState::Pressed : ControlState::Hovered, true);
@@ -3783,10 +3600,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                 }
             }
-            // XGUI_SHOT_SCROLL=n：先把内容往下滚 n DIP，用来核对长页面下半截。
-            // 走 ScrollTo 而不是直接改 scrollY，这样"滚动收起浮层"的行为也一并被测到。
-            // 页面内容自己包在 ScrollView 里时（第 5、6 页这种），宿主那层滚不动，
-            // 就直接跳页面里的那个 ScrollView。
             {
                 wchar_t sb[16] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SCROLL", sb, 16) > 0) {
@@ -3799,8 +3612,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                         g.scrollY = g.scrollTarget;
                         ApplyScroll();
                     } else {
-                        // 页面内容自己包在 ScrollView 里：找出能滚的那个，直接跳。
-                        // 先看 pinned，再看全量控件表（第 5/6 页的容器在 g.owned 里）。
                         ScrollView* target = nullptr;
                         for (Control* c : g.pinned) {
                             auto* sv = dynamic_cast<ScrollView*>(c);
@@ -3816,8 +3627,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                 }
             }
-            // XGUI_SHOT_SMOOTH=a,b：按主循环的平滑节奏从 a 滚到 b（每帧只重画卡片），
-            // 用来复现"一边滚一边局部重画"才暴露的问题（脏区漏算、页头没跟上之类）。
             {
                 wchar_t sm[32] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SMOOTH", sm, 32) > 0) {
@@ -3839,8 +3648,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     run((float)b);
                 }
             }
-            // XGUI_SHOT_SCROLL2=n：先画一帧在当前滚动位置，再滚到 n 画第二帧。
-            // 复现"往下滚再往上滚"这种跨帧才暴露的问题（缓存、重排、裁切残留）。
             {
                 wchar_t sb[16] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_SCROLL2", sb, 16) > 0) {
@@ -3851,7 +3658,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     ApplyScroll();
                 }
             }
-            // XGUI_SHOT_TIP=1：把第一条提示直接挂出来，方便离线核对提示的外观
             {
                 wchar_t tb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_TIP", tb, 8) > 0 && !g.tips.empty()) {
@@ -3865,7 +3671,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     g.tip->Open();
                 }
             }
-            // XGUI_SHOT_ARROW=1：把第一个 DropDownButton 置成展开态，核对箭头翻转
             {
                 wchar_t ab[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_ARROW", ab, 8) > 0) {
@@ -3884,14 +3689,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                 wchar_t tk[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_TICKS", tk, 8) > 0) ticks = _wtoi(tk);
                 if (ticks < 1) ticks = 1;
-                // XGUI_SHOT_RAW=1：不要这层"补几帧全量重画"。局部重画的残留（幽灵字、
-            // 脏区漏算）会被全量重画擦掉，想复现就必须停在最后一帧局部刷新上。
                 wchar_t rw[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_RAW", rw, 8) > 0) ticks = 0;
             }
             for (int i = 0; i < ticks; ++i) {
-                // Tick 只管子类自己的东西（Spinner 旋转之类），hover/press 这类
-                // 连续量在 TickAnimation 里推进——只调 Tick 的话状态色永远停在起点
                 for (Control* c : g.all) {
                     c->Tick(0.05f);
                     c->TickAnimation(0.05f);
@@ -3899,8 +3700,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                 PopupHost::Instance().Tick(0.05f);
                 Paint(g.client);
             }
-            // XGUI_SHOT_CLOSE=1：进场跑完之后再关掉，只推 XGUI_SHOT_TICKS 帧（默认 1），
-            // 用来抓退场中间态。退场全程 100ms，一帧 50ms，所以 n=1 大约走到一半。
             {
                 wchar_t cb[8] = {};
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_CLOSE", cb, 8) > 0) {
@@ -3915,15 +3714,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     }
                 }
             }
-            // XGUI_SHOT_BENCH=n：连跑 n 帧全量重绘，把平均/最慢帧耗时写到 .bench.txt。
-            // 控件多的时候光看画面判断不出卡不卡，这个数才是准的。
             {
                 wchar_t bb[16] = {};
                 int n = 0;
                 if (GetEnvironmentVariableW(L"XGUI_SHOT_BENCH", bb, 16) > 0) n = _wtoi(bb);
                 if (n > 0) {
-                    // XGUI_SHOT_BENCH_SCROLL=1：每帧都换一个滚动位置（±9 DIP 来回），
-                    // 测的是"一直在滚"的帧耗时，比静止重绘更接近真实体感
                     bool scrollBench = false;
                     {
                         wchar_t sb[8] = {};
@@ -3977,8 +3772,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                     FILE* f = nullptr;
                     if (_wfopen_s(&f, out, L"w") == 0 && f) {
                         wchar_t line[320];
-                        // avg = Paint 全程；draw = Renderer::Draw 那一段（真实 D2D 开销）
-                        // backdrop = 其中 Mica 底；cmds = 其中命令执行；build = 控件遍历 + 生成命令
                         swprintf_s(line,
                                    L"page=%d controls=%d frames=%d avg=%.3fms worst=%.3fms "
                                    L"draw=%.3fms build=%.3fms backdrop=%.3fms execcmds=%.3fms "
@@ -4018,9 +3811,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         auto now = std::chrono::steady_clock::now();
         float dt = std::chrono::duration<float>(now - last).count();
         last = now;
-        if (dt > 0.1f) dt = 0.1f;   // 卡了一下别让动画一帧跳到终点
+        if (dt > 0.1f) dt = 0.1f;  // 卡了一下别让动画一帧跳到终点
 
-        // 平滑滚动：指数逼近目标（时间常数 50ms，快起慢收），一帧走掉大半
         if (std::fabs(g.scrollY - g.scrollTarget) > 0.15f) {
             const float k = 1.f - std::exp(-dt / 0.05f);
             float next = g.scrollY + (g.scrollTarget - g.scrollY) * k;
@@ -4055,7 +3847,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
             }
         }
 
-        // 悬停 700ms 才出提示；鼠标一动（tipTarget 变了）上面已经把它收了
         if (g.tipTarget && PopupHost::Instance().Empty() && !(g.tip && g.tip->IsOpen())) {
             if (const std::wstring* t = TipOf(g.tipTarget)) {
                 g.tipWait += dt;
@@ -4074,10 +3865,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
 
         Rect tickDamage;
         for (Control* c : g.all) {
-            // 滚出视口的控件不该继续跑动画：ProgressRing / Spinner 是永久的，
-            // 不挡一下的话翻到下面那一页还在满帧重绘上面看不见的东西。
             if (!c->Bounds().Intersects(g.client)) continue;
-            bool moved = c->TickAnimation(dt);   // 高度过渡 + 悬停/按下淡入
+            bool moved = c->TickAnimation(dt);  // 高度过渡 + 悬停/按下淡入
             if (c->Tick(dt)) moved = true;
             if (moved) tickDamage = tickDamage.Union(c->DamageBounds(g.r).Inflate(2.f));
         }
@@ -4095,9 +3884,5 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                                   QS_ALLINPUT);
     }
 
-    // 不调 CoUninitialize：渲染器与主题对象是全局的，析构在 main 返回之后。
-    // COM 先反初始化，D3D/DWrite/WIC 的释放路径就会踩到已经拆掉的公寓，直接 0xC0000005。
     return 0;
 }
-
-

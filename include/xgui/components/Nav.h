@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 左导航（NavigationView 的窄版）：竖排条目 + 选中竖条 + 悬停底色。
-// 只负责"哪一项被点了"，切页由宿主做。
 
 #pragma once
 
@@ -57,4 +54,4 @@ private:
     std::wstring iconFile_;
 };
 
-} // namespace xgui
+}

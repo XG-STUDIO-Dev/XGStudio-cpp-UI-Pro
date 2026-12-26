@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 离屏自检：不创建窗口，画一帧典型界面并输出 PNG。
 
 #include "xgui/Renderer.h"
 #include "xgui/Typography.h"
@@ -39,7 +37,6 @@ void Card(Renderer& r, DrawList& dl, const Rect& rc, uint32_t shadow, const std:
           const std::wstring& body, bool hovered) {
     dl.Shadow(rc, 6.f, shadow);
     dl.FillRound(rc, 6.f, kSurface);
-    // 顶部头像 + 标题
     dl.FillRound(Rect(rc.x + 16.f, rc.y + 16.f, 40.f, 40.f), 6.f, kAccent);
     dl.Text(Text(r, L"X", 16.f, 600), Rect(rc.x + 28.f, rc.y + 26.f, 16.f, 16.f), Color::White());
     dl.Text(Text(r, title, 15.f, 600), Rect(rc.x + 68.f, rc.y + 20.f, 200.f, 20.f), kText);
@@ -48,7 +45,6 @@ void Card(Renderer& r, DrawList& dl, const Rect& rc, uint32_t shadow, const std:
 
     dl.Text(Text(r, body, 13.f), Rect(rc.x + 16.f, rc.y + 72.f, rc.w - 32.f, 60.f), kText);
 
-    // 底部按钮
     Rect btn(rc.x + 16.f, rc.y + rc.h - 48.f, 76.f, 30.f);
     dl.FillRound(btn, 2.f, hovered ? kAccentHover : kAccent);
     dl.Text(Text(r, L"查看", 13.f, 600), Rect(btn.x + 24.f, btn.y + 8.f, 40.f, 18.f),
@@ -59,10 +55,10 @@ void Card(Renderer& r, DrawList& dl, const Rect& rc, uint32_t shadow, const std:
     dl.Text(Text(r, L"忽略", 13.f), Rect(btn2.x + 24.f, btn2.y + 8.f, 40.f, 18.f), kText);
 }
 
-} // namespace
+}
 
 int wmain() {
-    setvbuf(stdout, nullptr, _IONBF, 0);   // 崩溃时也要看到已经打出来的行
+    setvbuf(stdout, nullptr, _IONBF, 0);  // 崩溃时也要看到已经打出来的行
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     Renderer r;
@@ -88,19 +84,16 @@ int wmain() {
 
     dl.FillRect(client, kBg);
 
-    // 顶栏
     dl.FillRect(Rect(0.f, 0.f, client.w, 56.f), kSurface);
     dl.Text(Text(r, L"XGStudio", 18.f, 600), Rect(20.f, 18.f, 200.f, 24.f), kText);
     dl.Text(Text(r, L"组件库 · 渲染器自检", 12.f), Rect(112.f, 22.f, 220.f, 16.f), kTextSecondary);
     dl.Line(Point(0.f, 55.5f), Point(client.w, 55.5f), 1.f, kBorder);
 
-    // 三张卡片
     float x = 24.f, y = 88.f, cw = 300.f, ch = 196.f, gap = 20.f;
     Card(r, dl, Rect(x, y, cw, ch), shHigh, L"渲染器就绪", L"持久场景位图 + 脏区重绘，\n只拷贝变化区域。", true);
     Card(r, dl, Rect(x + cw + gap, y, cw, ch), shLow, L"命令层", L"控件只产出 POD 命令，\n拿不到设备上下文。", false);
     Card(r, dl, Rect(x + (cw + gap) * 2.f, y, cw, ch), shLow, L"阴影缓存", L"按规格烘焙，动画只缩放，\n不重烘。", false);
 
-    // 第二排：标签、开关样式、进度条
     float y2 = y + ch + 40.f;
     dl.Text(Text(r, L"控件样本", 13.f, 600), Rect(24.f, y2, 120.f, 18.f), kTextSecondary);
 
@@ -110,23 +103,19 @@ int wmain() {
     dl.FillRound(Rect(96.f, tagY, 76.f, 26.f), 13.f, Color::Hex(0xFFE8F1FB));
     dl.Text(Text(r, L"Direct2D", 12.f), Rect(106.f, tagY + 5.f, 60.f, 16.f), kAccent);
 
-    // 进度条
     Rect bar(220.f, tagY + 8.f, 220.f, 8.f);
     dl.FillRound(bar, 4.f, kSubtle);
     dl.FillRound(Rect(bar.x, bar.y, 120.f, bar.h), 4.f, kAccent);
 
-    // 圆角裁剪 + 圆形头像
     Rect avatarArea(470.f, tagY - 8.f, 48.f, 48.f);
     dl.PushClipRound(avatarArea, 24.f);
     dl.FillRect(avatarArea, Color::Hex(0xFF24425C));
     dl.Text(Text(r, L"大", 20.f, 600), Rect(avatarArea.x + 12.f, avatarArea.y + 11.f, 30.f, 26.f),
             Color::White());
     dl.PopClip();
-    // 头像叠层（无裁剪，圆形绘制）
     dl.Circle(Point(544.f, tagY + 16.f), 24.f, Color::Hex(0xFF0B5A9E));
     dl.Text(Text(r, L"肥", 20.f, 600), Rect(532.f, tagY + 4.f, 30.f, 26.f), Color::White());
 
-    // 列表
     float listY = tagY + 70.f;
     dl.FillRound(Rect(24.f, listY, 620.f, 150.f), 6.f, kSurface);
     for (int i = 0; i < 3; ++i) {
@@ -136,18 +125,15 @@ int wmain() {
         if (i < 2) dl.Line(Point(40.f, rowY + 36.5f), Point(628.f, rowY + 36.5f), 1.f, kBorder);
     }
 
-    // 首帧：含阴影烘焙
     r.ResetFrameStats();
     r.Draw(dl, client);
     double firstMs = r.GetStats().lastCpuMs;
     uint32_t bakes = r.GetStats().bakedShadows;
 
-    // 稳态整帧：阴影全部命中缓存
     r.ResetFrameStats();
     r.Draw(dl, client);
     double fullMs = r.GetStats().lastCpuMs;
 
-    // 局部脏区：只重绘一张卡片
     r.ResetFrameStats();
     r.Draw(dl, Rect(24.f, 88.f, 300.f, 196.f));
     double dirtyMs = r.GetStats().lastCpuMs;
@@ -199,15 +185,12 @@ int wmain() {
     }
     if (easeBad) ok = false;
 
-    // 脏区不再走 CPU 端包围盒剔除：实例 160 字节，全量提交比逐条算变换后的
-    // 包围盒便宜，可见性交给 D3D 的 scissor。这里只验证"平移后的命令照样提交"，
-    // 不会像旧实现那样拿内容坐标去和窗口比、把整段误剔掉。
     {
         DrawList t;
         t.PushTranslate(0.f, -600.f);
-        t.FillRect(Rect(10.f, 1200.f, 200.f, 100.f), kAccent);   // 平移后 y = 600，可见
+        t.FillRect(Rect(10.f, 1200.f, 200.f, 100.f), kAccent);  // 平移后 y = 600，可见
         t.PopTransform();
-        t.FillRect(Rect(10.f, 3000.f, 200.f, 100.f), kAccent);   // 真在窗口外
+        t.FillRect(Rect(10.f, 3000.f, 200.f, 100.f), kAccent);  // 真在窗口外
         r.ResetFrameStats();
         r.Draw(t, client);
         const bool cullOk = r.GetStats().cmdsSkipped == 0 && r.GetStats().drawCalls == 2;

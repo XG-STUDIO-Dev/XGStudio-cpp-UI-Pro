@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 基础几何与颜色。库内一律使用 DIP（设备无关像素），DPI 缩放由渲染器承担。
 
 #pragma once
 
@@ -105,7 +103,6 @@ struct Color {
         return Color(cr / 255.f, cg / 255.f, cb / 255.f, ca / 255.f);
     }
 
-    // 0xAARRGGBB
     static Color Hex(uint32_t argb) {
         return Color(((argb >> 16) & 0xFF) / 255.f,
                      ((argb >> 8) & 0xFF) / 255.f,
@@ -118,8 +115,6 @@ struct Color {
     static Color Transparent() { return Color(0.f, 0.f, 0.f, 0.f); }
 
     Color WithAlpha(float ca) const { return Color(r, g, b, ca); }
-    // 插值按 alpha 加权（等价于预乘后插值）。直接从"全透明"过渡到实色时，
-    // 逐通道线性插值会经过 (0,0,0) 这个脏点——淡入的按钮会先黑一下。
     Color Mix(const Color& o, float t) const {
         const float outA = a + (o.a - a) * t;
         if (outA <= 0.0001f) return Color(0.f, 0.f, 0.f, 0.f);
@@ -128,7 +123,6 @@ struct Color {
         return Color(r * wa + o.r * wb, g * wa + o.g * wb, b * wa + o.b * wb, outA);
     }
 
-    // 量化成 8bit 便于做笔刷缓存 key
     uint32_t Key() const {
         auto q = [](float v) { return (uint32_t)((std::max)(0.f, (std::min)(1.f, v)) * 255.f + 0.5f); };
         return (q(a) << 24) | (q(r) << 16) | (q(g) << 8) | q(b);
@@ -143,4 +137,4 @@ inline float Clampf(float v, float lo, float hi) {
 
 inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 
-} // namespace xgui
+}

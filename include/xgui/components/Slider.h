@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Slider：轨道 + 圆形拇指。支持拖动、点击定位、左右方向键。
 
 #pragma once
 
@@ -21,7 +19,6 @@ public:
     void SetRange(float minV, float maxV) { min_ = minV; max_ = maxV; }
     float MinValue() const { return min_; }
     float MaxValue() const { return max_; }
-    // 显示值：min + (max-min) * value
     float ScaledValue() const { return min_ + (max_ - min_) * value_; }
     void SetOnChange(std::function<void(float)> cb) { onChange_ = std::move(cb); }
 
@@ -49,7 +46,6 @@ private:
     // 拇指位置用弹簧追 value_：点击轨道、按方向键是有回弹的滑过去；
     // 拖动时直接 Jump，一点延迟都不能有（迟滞会被当成"不跟手"）。
     Spring thumbPos_;
-    // 已经开始拖了才锁死跟随：单纯点一下轨道时让弹簧把它弹过去更好看
     bool followPointer_ = false;
 
     Color track_, trackHover_, fill_, fillHover_, fillDisabled_, thumb_, thumbBorder_, thumbHover_;
@@ -58,4 +54,4 @@ private:
     float minWidth_ = 220.f;
 };
 
-} // namespace xgui
+}

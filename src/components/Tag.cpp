@@ -13,7 +13,7 @@ namespace xgui {
 Tag::Tag() : Control("tag") {
     spec_.size = 12.f;
     spec_.weight = 400;
-    SetDismissGlyph(0xE711);   // MDL2/Fluent 的 Cancel
+    SetDismissGlyph(0xE711);  // MDL2/Fluent 的 Cancel
 }
 
 void Tag::OnStyleChanged() {
@@ -45,7 +45,6 @@ void Tag::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     if (rect_.Empty()) return;
 
     bool sel = HasState(ControlState::Selected);
-    // 悬停底色跟着光标进出淡入淡出，和按钮家族一个手感
     const float hovT = HoverT();
     Color bg = bg_;
     if (sel) {
@@ -78,4 +77,4 @@ void Tag::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
     }
 }
 
-} // namespace xgui
+}

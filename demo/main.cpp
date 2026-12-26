@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 演示程序：卡片网格 + 悬停抬升（高度动画）+ 脏区重绘。
 
 #include "xgui/Renderer.h"
 #include "xgui/Theme.h"
@@ -35,10 +33,10 @@ const Color kAccent = Color::Hex(0xFF0F6CBD);
 const Color kBorder = Color::Hex(0xFFE4E4E4);
 
 struct Card {
-    Rect rect;           // 布局矩形（不随高度变化）
-    float level = 0.f;   // 当前高度，范围由使用者定义
+    Rect rect;  // 布局矩形（不随高度变化）
+    float level = 0.f;  // 当前高度，范围由使用者定义
     float target = 0.f;
-    float from = 0.f;    // 本次过渡的起点（曲线要固定起点，不能累加）
+    float from = 0.f;  // 本次过渡的起点（曲线要固定起点，不能累加）
     float elapsed = 0.f;
     uint32_t title = 0;
     uint32_t body = 0;
@@ -53,11 +51,11 @@ struct App {
     float dpi = 96.f;
     bool anim = false;
     bool tracking = false;
-    bool fullPaint = false;   // F11：每帧整屏重绘（排除脏区因素）
-    bool noShadow = false;    // F9：关闭阴影（排除毛玻璃/阴影因素）
-    bool dbgLog = false;      // F8：写逐帧日志
-    bool verify = false;      // F10：渲染器内部校验即将上屏的缓冲
-    int autoMs = 0;           // --autohover N：内部自己驱动悬停，不碰真实鼠标
+    bool fullPaint = false;  // F11：每帧整屏重绘（排除脏区因素）
+    bool noShadow = false;  // F9：关闭阴影（排除毛玻璃/阴影因素）
+    bool dbgLog = false;  // F8：写逐帧日志
+    bool verify = false;  // F10：渲染器内部校验即将上屏的缓冲
+    int autoMs = 0;
     int autoNext = 0;
     int frames = 0;
     Rect lastDamage;
@@ -78,9 +76,8 @@ struct Tok {
 };
 
 Tok g_tok;
-Theme g_theme;   // 预设 < xml < 代码
+Theme g_theme;  // 预设 < xml < 代码
 
-// 调试：把每帧的运动与重绘写进 anim.log（只用于排查抖动，不影响渲染）
 FILE* g_dbg = nullptr;
 void Dbg(const char* fmt, ...) {
     if (!g_dbg || !g.dbgLog) return;
@@ -141,7 +138,7 @@ void PaintCard(const Card& c, float level) {
     rc.y -= lift;
     if (!g.noShadow) {
         uint32_t sid = g.sh[level <= 0.5f ? 0 : (level <= 1.5f ? 1 : 2)];
-        g.dl.Shadow(rc, g_tok.radiusCard, sid);   // 阴影必须先于本体绘制
+        g.dl.Shadow(rc, g_tok.radiusCard, sid);  // 阴影必须先于本体绘制
     }
     g.dl.FillRound(rc, g_tok.radiusCard, g_tok.surface);
     g.dl.Text(c.title, Rect(rc.x + 16.f, rc.y + 16.f, rc.w - 32.f, 22.f), g_tok.text);
@@ -178,7 +175,7 @@ void OnHover(int idx) {
     for (Card& c : g.cards) {
         float next = (&c - g.cards.data() == (ptrdiff_t)idx) ? 1.f : 0.f;
         if (next == c.target) continue;
-        c.from = c.level;      // 改向时从当前值接着走，不跳
+        c.from = c.level;  // 改向时从当前值接着走，不跳
         c.elapsed = 0.f;
         c.target = next;
     }
@@ -190,8 +187,8 @@ void OnHover(int idx) {
 void StepAnimation(float dt) {
     bool moving = false;
     Rect damage;
-    const CubicBezier ease = curves::decelerateMid;   // 起来快、落定稳
-    const float kMotion = 0.16f;                     // 160ms
+    const CubicBezier ease = curves::decelerateMid;  // 起来快、落定稳
+    const float kMotion = 0.16f;  // 160ms
     for (Card& c : g.cards) {
         float diff = c.target - c.level;
         if (std::abs(diff) < 1e-3f) {
@@ -258,26 +255,26 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_KEYDOWN:
         if (wp == VK_ESCAPE) PostQuitMessage(0);
-        if (wp == VK_F12) g.r.SavePng(L"frame.png");   // 调试：导出场景位图
-        if (wp == VK_F10) {                            // 调试：上屏自检（结果写 xgui.log）
+        if (wp == VK_F12) g.r.SavePng(L"frame.png");  // 调试：导出场景位图
+        if (wp == VK_F10) {  // 调试：上屏自检（结果写 xgui.log）
             g.verify = !g.verify;
             g.r.SetVerifyPresent(g.verify);
         }
-        if (wp == VK_F8) {                             // 调试：逐帧日志
+        if (wp == VK_F8) {  // 调试：逐帧日志
             g.dbgLog = !g.dbgLog;
             Dbg("dbgLog=%d", g.dbgLog ? 1 : 0);
         }
-        if (wp == VK_F9) {                             // 调试：开关阴影
+        if (wp == VK_F9) {  // 调试：开关阴影
             g.noShadow = !g.noShadow;
             g.r.InvalidateAll();
             Paint(g.r.ClientRect());
         }
-        if (wp == VK_F11) {                            // 调试：整屏重绘
+        if (wp == VK_F11) {  // 调试：整屏重绘
             g.fullPaint = !g.fullPaint;
             g.r.InvalidateAll();
             Paint(g.r.ClientRect());
         }
-        if (wp == VK_F5) {                              // 热重载 theme.xml
+        if (wp == VK_F5) {  // 热重载 theme.xml
             std::string err;
             if (g_theme.ReloadXml(&err)) {
                 ApplyThemeTokens(true);
@@ -293,13 +290,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-} // namespace
+}
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-    {   // --autohover N：内部自己驱动悬停，不碰真实鼠标，用来复现"脏区抖动"
+    {
         int argc = 0;
         LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         for (int i = 1; argv && i + 1 < argc; ++i) {
@@ -334,7 +331,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     g.dpi = g.r.Dpi();
     { char logPath[64]; sprintf_s(logPath, "anim-%lu.log", GetCurrentProcessId()); g_dbg = fopen(logPath, "w"); }
 
-    // 预设 → xml → 代码，三级级联。没有 theme.xml 就只用预设。
     ApplyFluent2(g_theme);
     std::string xmlErr;
     if (!g_theme.LoadXmlFile(L"theme.xml", &xmlErr) && !xmlErr.empty())
@@ -360,7 +356,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         float dt = std::chrono::duration<float>(now - last).count();
         last = now;
 
-        if (g.autoMs > 0) {                 // 内部驱动悬停：每 N ms 在卡 1 与卡 6 之间切换
+        if (g.autoMs > 0) {
             g.autoNext -= (int)(dt * 1000.f + 0.5f);
             if (g.autoNext <= 0) {
                 g.autoNext = g.autoMs;
@@ -368,7 +364,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
                 flip = !flip;
                 OnHover(flip ? 0 : 5);
             }
-            if (++g.frames > 400) PostQuitMessage(0);   // 自检跑够帧数自动收工
+            if (++g.frames > 400) PostQuitMessage(0);  // 自检跑够帧数自动收工
         }
         if (g.anim) StepAnimation(dt);
         MsgWaitForMultipleObjects(0, nullptr, FALSE, g.anim ? 8 : 32, QS_ALLINPUT);

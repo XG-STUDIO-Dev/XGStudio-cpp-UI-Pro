@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Direct3D 11 渲染核心的实现。整份文件不出现任何 Direct2D 类型。
 
 #include "RenderCore.h"
 
@@ -58,12 +56,8 @@ struct PostCB {
     float pad[2];
 };
 
-// 全屏三角形条带的 4 个顶点
 const D3D11_PRIMITIVE_TOPOLOGY kQuadTopology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP;
 
-// DirectWrite 的 gamma 修正系数表，取自 Windows Terminal 的 dwrite-hlsl（MIT）。
-// 数值已按 /4 缩放，后面乘 norm13/norm24 还原成着色器里的量级。
-// 这张表对应普通 UNORM 渲染目标（编码空间），浮点线性目标才用另一张。
 static constexpr float kGammaRatios[13][4]{
     { 0.0000f / 4.f, -0.0000f / 4.f, 0.0000f / 4.f, -0.0000f / 4.f },
     { 0.0166f / 4.f, -0.0807f / 4.f, 0.2227f / 4.f, -0.0751f / 4.f },
@@ -96,26 +90,22 @@ bool Compile(const char* src, const char* entry, const char* target, ID3DBlob** 
     return true;
 }
 
-} // namespace
+}
 
 RenderCore::RenderCore() = default;
 RenderCore::~RenderCore() { Shutdown(); }
-
-// ---------------------------------------------------------------- 设备
 
 bool RenderCore::CreateDevice() {
     UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #ifdef _DEBUG
     flags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
-    // 诊断开关：设了 XGUI_D3D_DEBUG 就走调试层，管线不完整之类的错误会进 InfoQueue
     wchar_t env[8] = {};
     if (GetEnvironmentVariableW(L"XGUI_D3D_DEBUG", env, 8)) flags |= D3D11_CREATE_DEVICE_DEBUG;
     D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
     HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels,
                                    _countof(levels), D3D11_SDK_VERSION, &device_, nullptr, &ctx_);
     if (FAILED(hr) && (flags & D3D11_CREATE_DEVICE_DEBUG)) {
-        // 机器上没装调试层：摘掉重试
         flags &= ~D3D11_CREATE_DEVICE_DEBUG;
         hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels,
                                _countof(levels), D3D11_SDK_VERSION, &device_, nullptr, &ctx_);
@@ -128,7 +118,7 @@ bool RenderCore::CreateDevice() {
     }
     if (FAILED(hr) || !device_ || !ctx_) return false;
 
-    {   // 调试层产生了消息就落到日志，Release 下也能看到
+    {
         ComPtr<ID3D11InfoQueue> iq;
         if (SUCCEEDED(device_.As(&iq)) && iq) {
             iq->SetMessageCountLimit(256);
@@ -262,7 +252,7 @@ bool RenderCore::CreateTargets() {
 bool RenderCore::CreateStates() {
     D3D11_BLEND_DESC bd = {};
     bd.RenderTarget[0].BlendEnable = TRUE;
-    bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;          // 预乘
+    bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;  // 预乘
     bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
     bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
     bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
@@ -273,7 +263,7 @@ bool RenderCore::CreateStates() {
 
     D3D11_RASTERIZER_DESC rd = {};
     rd.FillMode = D3D11_FILL_SOLID;
-    rd.CullMode = D3D11_CULL_NONE;      // 条带朝向不可靠，绝不剔
+    rd.CullMode = D3D11_CULL_NONE;  // 条带朝向不可靠，绝不剔
     rd.ScissorEnable = TRUE;
     rd.DepthClipEnable = TRUE;
     if (FAILED(device_->CreateRasterizerState(&rd, &rast_))) return false;
@@ -397,8 +387,6 @@ bool RenderCore::Resize(int pxW, int pxH, float dpi) {
     return CreateTargets();
 }
 
-// ---------------------------------------------------------------- 帧
-
 bool RenderCore::EnsureInstanceBuffer(size_t count) {
     if (count <= instCapacity_ && instBuf_) return true;
     size_t cap = 4096;
@@ -472,8 +460,6 @@ void RenderCore::BindPipeline(int pxW, int pxH, const Rect& scissorPx) {
     ctx_->VSSetConstantBuffers(0, 1, cbs);
     ctx_->PSSetConstantBuffers(0, 1, cbs);
 
-    // 用显式局部变量，不走 ComPtr 的 operator&：那条路径会在拿地址的同时
-    // 把成员重置掉，表现就是"实例数据读出来全是 0"
     ID3D11ShaderResourceView* instView = instSRV_.Get();
     ctx_->VSSetShaderResources(0, 1, &instView);
     ID3D11ShaderResourceView* srvs[5] = { instSRV_.Get(), atlasSRV_.Get(), imgSRV_.Get(),
@@ -514,7 +500,6 @@ void RenderCore::FlushBatch() {
 
     size_t n = batch_.size();
     if (mapOffset_ + n > instCapacity_) {
-        // 一帧实例超额：后半截宁可丢也不重排（画面缺一块好过卡死）
         frameDropped_ = true;
         batch_.clear();
         return;
@@ -533,10 +518,6 @@ void RenderCore::FlushBatch() {
     auto t1 = std::chrono::steady_clock::now();
     stats_.uploadMs += std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-    // 资源可能在 BeginFrame 之后才第一次创建（首帧的字形图集、Mica 材质纹理、
-    // Acrylic 纹理都是这时候才有的），而 BindPipeline 绑的是当时的指针——那时全是
-    // 空。不重绑的话，第一帧的文字和材质会整片消失，第二帧才出现。
-    // UpdateSubresource 之后重绑一次最省心，五个指针而已。
     ID3D11ShaderResourceView* instView = instSRV_.Get();
     ctx_->VSSetShaderResources(0, 1, &instView);
     ID3D11ShaderResourceView* srvs[5] = { instSRV_.Get(), atlasSRV_.Get(), imgSRV_.Get(),
@@ -601,11 +582,8 @@ bool RenderCore::CopyScene(int l, int t, int w, int h, ID3D11Texture2D* dst) {
     return true;
 }
 
-// ---------------------------------------------------------------- 字形图集
-
 bool RenderCore::AllocGlyphSlot(int w, int h, int* outX, int* outY) {
     if (w <= 0 || h <= 0 || w > kAtlasSide || h > kAtlasSide) return false;
-    // 先试已有的 shelf
     for (Shelf& s : atlasShelves_) {
         if (s.h >= h && s.x + w <= kAtlasSide) {
             *outX = s.x;
@@ -665,10 +643,6 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
     gr.glyphIndices = &gi;
     gr.glyphAdvances = &adv;
 
-    // 渲染模式只能显式给：这台机器上 DWRITE_RENDERING_MODE_DEFAULT
-    // 会让 CreateGlyphRunAnalysis 直接甩 E_INVALIDARG，参数全合法也没用。
-    // 优先 NATURAL_SYMMETRIC：笔画的边缘是左右对称的，合成成灰度之后不会一边
-    // 实一边虚；NATURAL 在有 ClearType 调优的字体上会把竖直笔画压偏一侧。
     const DWRITE_RENDERING_MODE modes[] = {
         DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC, DWRITE_RENDERING_MODE_NATURAL,
         DWRITE_RENDERING_MODE_GDI_CLASSIC, DWRITE_RENDERING_MODE_ALIASED
@@ -676,8 +650,6 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
     ComPtr<IDWriteGlyphRunAnalysis> analysis;
     HRESULT hr = E_FAIL;
     for (DWRITE_RENDERING_MODE m : modes) {
-        // 这个 SDK 里的重载是 (glyphRun, pixelsPerDip, transform, mode, measuring, x, y)
-        // 字形和字号都装在 glyphRun 里；pixelsPerDip 传 1，emPx 直接就是物理像素
         hr = dwrite_->CreateGlyphRunAnalysis(&gr, 1.f, nullptr, m,
                                              DWRITE_MEASURING_MODE_NATURAL, 0.f, 0.f, &analysis);
         if (SUCCEEDED(hr)) break;
@@ -693,14 +665,12 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
     const int tw = (int)(b.right - b.left);
     const int th = (int)(b.bottom - b.top);
     if (tw <= 0 || th <= 0) {
-        // 空格这类没有墨迹的字形：记一条空记录，免得每帧重试
         GlyphSprite s;
         glyphs_[glyphKey] = GlyphEntry{ s };
         *out = s;
         return true;
     }
 
-    // 三个子像素求平均得到灰度覆盖率，gamma 修正交给像素着色器做
     std::vector<uint8_t> buf((size_t)tw * (size_t)th * 3);
     hr = analysis->CreateAlphaTexture(DWRITE_TEXTURE_CLEARTYPE_3x1, &b, buf.data(), (UINT32)buf.size());
     if (FAILED(hr)) { ++glyphFail_; return false; }
@@ -712,7 +682,6 @@ bool RenderCore::BakedGlyph(uint64_t glyphKey, const void* opaqueFace, uint16_t 
 
     int ax = 0, ay = 0;
     if (!AllocGlyphSlot(tw, th, &ax, &ay)) {
-        // 图集满了：整张重来。已缓存的字形全部作废，下一帧重新烘
         ClearGlyphAtlas();
         if (!AllocGlyphSlot(tw, th, &ax, &ay)) { ++glyphFail_; return false; }
     }
@@ -741,8 +710,6 @@ void RenderCore::ClearGlyphAtlas() {
         ctx_->UpdateSubresource(atlasTex_.Get(), 0, nullptr, zeros.data(), (UINT)kAtlasSide, 0);
     }
 }
-
-// ---------------------------------------------------------------- 位图图集
 
 bool RenderCore::CreateImageAtlas(int side) {
     imgSRV_.Reset();
@@ -802,7 +769,6 @@ bool RenderCore::RegisterImage(uint32_t handle, const void* pixels, int w, int h
 
     int x = 0, y = 0;
     if (!AllocImageSlot(w, h, &x, &y)) {
-        // 图集塞满了：整张重建，从原始像素重新打包
         RLog("image atlas full at %dx%d, rebuilding", w, h);
         if (!CreateImageAtlas(kImageSide)) return false;
         for (auto& kv : imageSrc_) {
@@ -848,8 +814,6 @@ void RenderCore::ClearImages() {
     imageSrc_.clear();
     CreateImageAtlas(kImageSide);
 }
-
-// ---------------------------------------------------------------- 材质纹理
 
 bool RenderCore::EnsureMaterialTexture(int w, int h) {
     if (w < 1) w = 1;
@@ -918,8 +882,6 @@ bool RenderCore::UploadMaterial(const void* bgra, int w, int h, int stride, int 
     return true;
 }
 
-// ---------------------------------------------------------------- 模糊
-
 bool RenderCore::EnsureBlurTargets(int w, int h) {
     if (blurA_ && blurW_ == w && blurH_ == h) return true;
     blurASRV_.Reset();
@@ -954,7 +916,6 @@ ID3D11ShaderResourceView* RenderCore::BlurTexture(ID3D11ShaderResourceView* src,
                                                   int srcH, float sigmaPx) {
     if (!src || srcW <= 0 || srcH <= 0) return nullptr;
 
-    // 先降采样再糊：糊过的东西没有高频，省下来的填充率是纯赚
     int dw = srcW >= 64 ? (srcW + 3) / 4 : srcW;
     int dh = srcH >= 64 ? (srcH + 3) / 4 : srcH;
     if (!EnsureBlurTargets(dw, dh)) return nullptr;
@@ -995,12 +956,11 @@ ID3D11ShaderResourceView* RenderCore::BlurTexture(ID3D11ShaderResourceView* src,
     };
 
     const float stx = 1.f / (float)srcW, sty = 1.f / (float)srcH;
-    run(blurARTV_.Get(), src, stx, sty, 0.f, 0.f, 0.f, 0.f);       // 降采样
+    run(blurARTV_.Get(), src, stx, sty, 0.f, 0.f, 0.f, 0.f);  // 降采样
     const float sigmaDs = (std::max)(0.5f, sigmaPx * 0.25f);
     run(blurBRTV_.Get(), blurASRV_.Get(), 1.f / dw, 1.f / dh, 1.f, 0.f, sigmaDs, 1.f);
     run(blurARTV_.Get(), blurBSRV_.Get(), 1.f / dw, 1.f / dh, 0.f, 1.f, sigmaDs, 1.f);
 
-    // 恢复主管线状态
     BindPipeline(pxW_, pxH_, frameScissorPx_);
     return blurASRV_.Get();
 }
@@ -1041,8 +1001,6 @@ bool RenderCore::BlitTo(ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* s
     return true;
 }
 
-// 材质烘焙：源图先在四分之一尺寸上糊，再拉伸进目标纹理。
-// sigmaPx 传 0 就只做一次拷贝（Acrylic 退化、Mica 不糊的情况）。
 bool RenderCore::BakeMaterialPass(ID3D11ShaderResourceView* src, int sw, int sh, float sigmaPx,
                                   bool acrylic) {
     if (!src) return false;
@@ -1055,7 +1013,6 @@ bool RenderCore::BakeMaterialPass(ID3D11ShaderResourceView* src, int sw, int sh,
 
     if (sigmaPx > 0.f) {
         if (ID3D11ShaderResourceView* blurred = BlurTexture(src, sw, sh, sigmaPx)) {
-            // BlurTexture 在 1/4 尺寸上出图
             inp = blurred;
             iw = sw >= 64 ? (sw + 3) / 4 : sw;
             ih = sh >= 64 ? (sh + 3) / 4 : sh;
@@ -1068,7 +1025,6 @@ bool RenderCore::BakeMaterialPass(ID3D11ShaderResourceView* src, int sw, int sh,
     return true;
 }
 
-// ---------------------------------------------------------------- 读回
 bool RenderCore::ReadScene(std::vector<uint8_t>* bgra, int* w, int* h) {
     if (!scene_ || !bgra) return false;
     D3D11_TEXTURE2D_DESC sd = {};
@@ -1191,4 +1147,4 @@ bool RenderCore::SaveTexturePng(ID3D11Texture2D* tex, const wchar_t* path) {
 
 bool RenderCore::SaveScenePng(const wchar_t* path) { return SaveTexturePng(scene_.Get(), path); }
 
-} // namespace xgui
+}

@@ -13,9 +13,9 @@
 namespace xgui {
 
 namespace {
-constexpr float kSepW = 16.f;   // 分隔符占位
-constexpr const wchar_t* kSep = L"\u203A";   // ›
-} // namespace
+constexpr float kSepW = 16.f;  // 分隔符占位
+constexpr const wchar_t* kSep = L"\u203A";  // ›
+}
 
 BreadcrumbBar::BreadcrumbBar() : Control("breadcrumbbar") {
     A11y().role = "navigation";
@@ -142,7 +142,6 @@ void BreadcrumbBar::Layout(float x, float availW) {
         cx += itemW_[(size_t)i] + kSepW;
     }
 
-    // 一律收进可用宽：宁可让最后一项被省略号截，也不甩到容器外面
     for (Rect& r : itemRect_) {
         if (r.x + r.w > x + availW) r.w = (std::max)(0.f, x + availW - r.x);
     }
@@ -158,7 +157,6 @@ void BreadcrumbBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&
     if (rect_.Empty() || items_.empty()) return;
 
     const bool dis = Disabled();
-    // 悬停底跟着鼠标进出的连续量淡入淡出，切项时才是硬切（项与项之间本来就该立刻跟手）
     const float hovT = HoverT();
     const int n = (int)items_.size();
     for (size_t k = 0; k < itemRect_.size(); ++k) {
@@ -175,7 +173,6 @@ void BreadcrumbBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&
         dl.Text(h, Rect(rc.x + padH_, rc.y + (rc.h - b.h) * 0.5f, rc.w - padH_ * 2.f, b.h),
                 dis ? disabledColor_ : (last ? textColor_ : dimColor_));
 
-        // 分隔符画在"这一项右边、下一项左边"的缝里
         if (k + 1 < itemRect_.size()) {
             const float sx = rc.R() + kSepW * 0.5f;
             const uint32_t sh = renderer.AddText(kSep, sepSpec_, kSepW);
@@ -258,4 +255,4 @@ void BreadcrumbBar::OnPointerLeave() {
     }
 }
 
-} // namespace xgui
+}

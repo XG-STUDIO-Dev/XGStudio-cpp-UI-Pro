@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// TimePicker：一条 32 高的字段，点开弹两列滚动选择器（时 / 分）。
-// 之后还会在这里加 DatePicker，两者共用同一套字段外观与浮层节奏。
 
 #pragma once
 
@@ -16,7 +13,6 @@
 
 namespace xgui {
 
-// 两列：左小时 0~23，右分钟 0~59（步进 5）。每列 7 行窗口，上下按钮翻页。
 class TimeFlyout : public Popup {
 public:
     TimeFlyout();
@@ -39,7 +35,6 @@ private:
     int hour_ = 9, minute_ = 30;
     int hourTop_ = 0, minuteTop_ = 0;
 
-    // 布局缓存（Paint 里算，OnPointerDown 里用）
     Rect hourList_, minuteList_, hourUp_, hourDown_, minuteUp_, minuteDown_;
 
     float rowH_ = 26.f, colW_ = 60.f, arrowH_ = 20.f, pad_ = 8.f;
@@ -49,7 +44,6 @@ private:
     std::function<void(int, int)> onPick_;
 };
 
-// 日历浮层：月份导航 + 6 行日期网格，点日期即选中并关闭。
 class CalendarFlyout : public Popup {
 public:
     CalendarFlyout();
@@ -76,7 +70,7 @@ private:
     static int WeekdayOf(int year, int month, int day);
 
     int year_ = 2026, month_ = 12, day_ = 4;
-    int viewYear_ = 2026, viewMonth_ = 12;   // 正在翻看的月份，可能和选中值不同
+    int viewYear_ = 2026, viewMonth_ = 12;  // 正在翻看的月份，可能和选中值不同
 
     Rect prevBtn_, nextBtn_, grid_;
     float cell_ = 32.f, headH_ = 36.f, weekH_ = 22.f, pad_ = 10.f;
@@ -127,7 +121,6 @@ private:
     std::function<void(int, int, int)> onChange_;
 };
 
-// 色板浮层：当前色预览 + 8×6 预设格，点色块即选中并关闭。
 class ColorFlyout : public Popup {
 public:
     ColorFlyout();
@@ -232,4 +225,4 @@ private:
     std::function<void(int, int)> onChange_;
 };
 
-} // namespace xgui
+}

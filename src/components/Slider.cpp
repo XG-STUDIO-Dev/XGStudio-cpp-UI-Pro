@@ -12,7 +12,6 @@ void Slider::SetValue(float v01) {
 }
 
 bool Slider::Tick(float dt) {
-    // 真的开始拖了就把弹簧钉在手上，任何滞后都会被当成"不跟手"
     if (followPointer_) {
         thumbPos_.Jump(value_);
         return false;
@@ -42,7 +41,6 @@ Size Slider::Measure(const Size& available, Renderer*) {
 }
 
 Rect Slider::TrackRect() const {
-    // 拇指半径内缩，轨道两端不越过拇指中心
     float x = rect_.x + thumbR_;
     float w = rect_.w - thumbR_ * 2.f;
     if (w < 0.f) w = 0.f;
@@ -62,14 +60,14 @@ void Slider::SetFromX(float x) {
 }
 
 void Slider::OnPointerDown(const Point& p) {
-    followPointer_ = false;   // 先让弹簧把拇指弹过去
+    followPointer_ = false;  // 先让弹簧把拇指弹过去
     SetStateBit(ControlState::Dragging, true);
     SetFromX(p.x);
 }
 
 void Slider::OnPointerMove(const Point& p) {
     if (!HasState(ControlState::Dragging)) return;
-    followPointer_ = true;    // 开始拖了，立刻锁死跟随
+    followPointer_ = true;  // 开始拖了，立刻锁死跟随
     SetFromX(p.x);
 }
 
@@ -97,7 +95,6 @@ void Slider::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
 
     bool dis = HasState(ControlState::Disabled);
     bool drag = HasState(ControlState::Dragging);
-    // 拖动时保持满悬停态，松手再淡出
     const float hovT = dis ? 0.f : (drag ? 1.f : HoverT());
 
     Rect t = TrackRect();
@@ -106,7 +103,6 @@ void Slider::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     float r = t.h * 0.5f;
 
     dl.FillRound(t, r, tc);
-    // 填充与拇指都跟弹簧位置走：点击轨道/按方向键时是滑过去，不是瞬移
     const float tv = thumbPos_.Value();
     float fillW = t.w * tv;
     if (fillW > 0.f) dl.FillRound(Rect(t.x, t.y, fillW, t.h), r, fc);
@@ -123,4 +119,4 @@ void Slider::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     }
 }
 
-} // namespace xgui
+}

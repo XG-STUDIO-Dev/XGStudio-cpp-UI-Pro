@@ -84,4 +84,4 @@ void Popover::OnPointerMove(const Point& p) {
     if (in) content_->OnPointerMove(p);
 }
 
-} // namespace xgui
+}

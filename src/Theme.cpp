@@ -15,7 +15,6 @@ namespace xgui {
 
 namespace {
 
-// xml 里的文字值按 UTF-8 进，内部统一宽字符。
 std::wstring ToWide(const std::string& s) {
     if (s.empty()) return std::wstring();
     int len = ::MultiByteToWideChar(CP_UTF8, 0, s.c_str(), (int)s.size(), nullptr, 0);
@@ -41,7 +40,6 @@ bool ParseDouble(const std::string& s, double* out) {
     return true;
 }
 
-// 只处理最常见的五个实体，主题文件里够用。
 std::string Unescape(std::string s) {
     struct Pair { const char* from; const char* to; };
     static const Pair kPairs[] = {
@@ -64,7 +62,7 @@ std::string StripComments(const std::string& src) {
     while (i < src.size()) {
         if (src.compare(i, 4, "<!--") == 0) {
             size_t end = src.find("-->", i + 4);
-            if (end == std::string::npos) break;   // 未闭合，后面全丢弃
+            if (end == std::string::npos) break;  // 未闭合，后面全丢弃
             i = end + 3;
             continue;
         }
@@ -137,14 +135,13 @@ Origin HighestOrigin(const bool* has) {
     return Origin::None;
 }
 
-} // namespace
+}
 
 bool ParseColor(const char* s, Color* out) {
     if (!s || !out) return false;
     std::string str = Trim(std::string(s));
     if (str.empty()) return false;
 
-    // "r,g,b" / "r,g,b,a"
     if (str.find(',') != std::string::npos) {
         std::vector<double> parts;
         std::stringstream ss(str);
@@ -169,14 +166,10 @@ bool ParseColor(const char* s, Color* out) {
         if (!std::isxdigit((unsigned char)c)) return false;
     }
     uint32_t v = (uint32_t)std::strtoul(hex.c_str(), nullptr, 16);
-    if (hex.size() == 6) v |= 0xFF000000u;   // 无 alpha 视为不透明
+    if (hex.size() == 6) v |= 0xFF000000u;  // 无 alpha 视为不透明
     *out = Color::Hex(v);
     return true;
 }
-
-// ---------------------------------------------------------------------------
-// Theme
-// ---------------------------------------------------------------------------
 
 Theme::Theme() = default;
 Theme::~Theme() = default;
@@ -192,7 +185,7 @@ void Theme::Store(const std::string& name, const TokenValue& v, Origin o) {
 }
 
 void Theme::WarnCodeShadowingXml(const std::string& name) {
-    if (!warned_.insert(name).second) return;   // 一个 token 只提醒一次
+    if (!warned_.insert(name).second) return;  // 一个 token 只提醒一次
     if (warn_) warn_("token \"" + name + "\" 已由代码声明，xml 中的值被忽略");
 }
 
@@ -382,24 +375,18 @@ void Theme::ClearXml() {
     cache_.reset();
 }
 
-
-// ---------------------------------------------------------------------------
-// xml
-// ---------------------------------------------------------------------------
-
 class XmlParser {
 public:
     static bool Run(const std::string& src, Theme& theme, std::vector<std::string>* errs) {
         bool ok = true;
         std::string s = StripComments(src);
-        // 去 BOM
         if (s.size() >= 3 && (unsigned char)s[0] == 0xEF && (unsigned char)s[1] == 0xBB &&
             (unsigned char)s[2] == 0xBF) {
             s.erase(0, 3);
         }
 
         std::vector<std::string> groups;
-        bool inDark = false;   // <dark> 块：深色专用值
+        bool inDark = false;  // <dark> 块：深色专用值
         size_t i = 0;
         while (true) {
             size_t lt = s.find('<', i);
@@ -476,7 +463,7 @@ public:
                 continue;
             }
 
-            if (tag != "token") continue;   // 未知标签忽略，但子节点照常解析
+            if (tag != "token") continue;  // 未知标签忽略，但子节点照常解析
 
             const std::string* name = FindAttr(attrs, "name");
             const std::string* value = FindAttr(attrs, "value");
@@ -607,4 +594,4 @@ bool Theme::ReloadXml(std::string* err) {
     return LoadXmlFile(xmlPath_.c_str(), err);
 }
 
-} // namespace xgui
+}

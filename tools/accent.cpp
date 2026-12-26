@@ -1,12 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 配色小工具：给一个主色，派生整套副色，并可按 theme.xml / C++ 两种格式直接落盘。
-//
-//   XGUIAccent #0F6CBD
-//   XGUIAccent #0F6CBD --dark
-//   XGUIAccent #0F6CBD --xml  > accent.xml
-//   XGUIAccent #0F6CBD --code
 
 #include "xgui/Palette.h"
 
@@ -83,7 +76,7 @@ int Usage() {
     return 1;
 }
 
-} // namespace
+}
 
 int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return Usage();

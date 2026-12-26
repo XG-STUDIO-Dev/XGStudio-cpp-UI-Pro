@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 菜单：MenuFlyout 的自绘版。挂在 Popup 上，条目自己画。
-// 支持图标、快捷键文本、勾选、危险项、分隔线。
 
 #pragma once
 
@@ -20,7 +17,6 @@ class Menu : public Popup {
 public:
     Menu();
 
-    // 返回条目下标，方便后面 SetChecked / SetEnabled
     size_t AddItem(std::wstring text, uint32_t glyph = 0);
     size_t AddItem(std::wstring text, std::wstring shortcut, uint32_t glyph = 0);
     size_t AddToggle(std::wstring text, bool checked, uint32_t glyph = 0);
@@ -30,7 +26,6 @@ public:
     bool Checked(size_t i) const;
     void SetEnabledItem(size_t i, bool on);
     void SetText(size_t i, std::wstring text);
-    // 危险项：文字换成错误色
     void SetDanger(size_t i, bool on);
     size_t Count() const { return items_.size(); }
 
@@ -39,17 +34,13 @@ public:
     void SetMinWidth(float w) { minW_ = w; }
     // 打开时默认高亮哪一项（-1 无）
     void SetActiveItem(int i) { active_ = i; }
-    // 勾选用的码位（图标字体因平台而异，由调用方喂）
     void SetCheckGlyph(uint32_t cp) { checkGlyph_ = cp; }
-    // 列表式浮层（ComboBox 的 Listbox）：圆角 4、无描边、行距 2、选中项不铺底色、
-    // 勾选列常驻，键盘高亮改画焦点环
     void SetListboxMode();
-    // 每次打开前清掉上一轮的悬停/按压/键盘态
     void PrepareOpen();
 
     Size Measure(const Size& available, Renderer* renderer) override {
         (void)available; (void)renderer;
-        return Size{ rect_.w, rect_.h };   // 尺寸由 MeasurePopup 定，这里只满足接口
+        return Size{ rect_.w, rect_.h };  // 尺寸由 MeasurePopup 定，这里只满足接口
     }
     Size MeasurePopup(Renderer* r, const Rect& client) override;
     void Arrange(const Rect& r) override;
@@ -89,11 +80,9 @@ private:
     bool keyNav_ = false;
     float minW_ = 0.f;
     uint32_t checkGlyph_ = 0;
-    // 滚动：内容比视口高时才有意义，滚轮改 scrollY_
     float scrollY_ = 0.f;
     float contentH_ = 0.f;
 
-    // 样式
     Color cardBg_, cardStroke_, itemFg_, itemFgDisabled_, itemHover_, itemPressed_, focusStroke_,
         accent_, dangerFg_, sepColor_;
     float radius_ = 8.f, padV_ = 4.f, padH_ = 4.f, rowH_ = 32.f, rowPadX_ = 12.f;
@@ -103,4 +92,4 @@ private:
     std::function<void(size_t)> onPick_;
 };
 
-} // namespace xgui
+}

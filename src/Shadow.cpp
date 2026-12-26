@@ -1,9 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 阴影：只登记参数，不再烘位图。
-// 形状由着色器按矩形现场求距离场，模糊半径进实例的 extra.y，
-// 所以同一份规格在任何尺寸、任何圆角下都直接可用，动画也不必重烘。
 
 #include "xgui/Renderer.h"
 
@@ -41,4 +37,4 @@ float Renderer::ShadowPad(uint32_t specId) const {
     return maxSigma * 3.f + maxOff + 2.f;
 }
 
-} // namespace xgui
+}

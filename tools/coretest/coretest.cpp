@@ -1,8 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 新渲染核心的离屏验证：不经过 Renderer，直接用 RenderCore 画一屏，
-// 检查 SDF 形状、字形图集、裁剪、变换、位图与模糊是否都还成立。
 
 #include "d3d/RenderCore.h"
 
@@ -40,7 +37,6 @@ Inst MakeBox(float x, float y, float w, float h, float radius, const Color& c, u
     return it;
 }
 
-// 收集字形并把每个字形直接推进批次
 struct GlyphSink : IDWriteTextRenderer {
     RenderCore* core = nullptr;
     std::vector<Inst>* batch = nullptr;
@@ -75,7 +71,6 @@ struct GlyphSink : IDWriteTextRenderer {
         float penX = baselineX;
         for (UINT32 i = 0; i < run->glyphCount; ++i) {
             const UINT16 gi = run->glyphIndices[i];
-            // 键要区分字体、字号、字形：字体指针做高位，em 量化到 1/8 像素
             uint64_t key = ((uint64_t)(uintptr_t)run->fontFace >> 4) * 0x9E3779B1ull;
             key ^= ((uint64_t)(uint32_t)(em * 8.f + 0.5f) << 40);
             key ^= (uint64_t)gi * 0x85EBCA6Bull;
@@ -136,7 +131,7 @@ struct TextJob {
     Color color;
 };
 
-} // namespace
+}
 
 int wmain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -160,7 +155,6 @@ int wmain() {
 
     std::vector<Inst> batch;
 
-    // 窗口底
     batch.push_back(MakeBox(0, 0, 1084, 792, 0.f, Color::Hex(0xFFF3F3F3), kBoxFill));
 
     // 卡片：右下溢出屏幕
@@ -171,12 +165,10 @@ int wmain() {
     batch.push_back(MakeBox(cx, cy, cw, ch, 8.f, Color::Hex(0xFFF9F9F9), kBoxFill));
     batch.push_back(MakeBox(cx + 0.5f, cy + 0.5f, cw - 1.f, ch - 1.f, 8.f, kStroke, kBoxStroke, 0.5f));
 
-    // 按钮
     batch.push_back(MakeBox(268, 168, 112, 32, 4.f, kAccent, kBoxFill));
     batch.push_back(MakeBox(392, 168, 112, 32, 4.f, Color::Hex(0xFFFFFFFF), kBoxFill));
     batch.push_back(MakeBox(392.5f, 168.5f, 111, 31, 4.f, Color::Hex(0xFFD6D6D6), kBoxStroke, 0.5f));
 
-    // 圆、线、圆弧
     batch.push_back(MakeBox(560, 176, 0, 0, 0, kAccent, kCircle));
     batch[batch.size() - 1].rect[0] = 580.f;
     batch[batch.size() - 1].rect[1] = 184.f;
@@ -197,7 +189,6 @@ int wmain() {
     arc.col[0] = kAccent.r; arc.col[1] = kAccent.g; arc.col[2] = kAccent.b; arc.col[3] = 1.f;
     batch.push_back(arc);
 
-    // 文字
     const TextJob jobs[] = {
         { L"Direct3D 11 渲染核心", 28.f, 600, 268.f, 66.f, 700.f, 40.f, false, kInk },
         { L"SDF 形状 + 字形图集 + 单次 DrawInstanced", 14.f, 400, 268.f, 112.f, 700.f, 22.f,
@@ -258,7 +249,6 @@ int wmain() {
     printf("glyphs baked=%u fail=%u atlasFail=%u instances=%u draws=%u\n", sink.baked,
            sink.failed, core.GlyphFailCount(), st.instances, st.drawCalls);
 
-    // 读回来统计：全透明说明管线根本没落笔，非零说明画了但颜色/alpha 不对
     std::vector<uint8_t> px;
     int rw = 0, rh = 0;
     if (core.ReadScene(&px, &rw, &rh)) {

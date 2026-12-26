@@ -11,7 +11,6 @@ namespace xgui {
 void ApplyFluent2(Theme& theme) {
     const Origin P = Origin::Preset;
 
-    // 表面与文本（浅色主题参考值）
     theme.SetColor("surface.base", Color::Hex(0xFFF3F3F3), P);
     theme.SetColor("surface.card", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("surface.overlay", Color::Hex(0xFFFFFFFF), P);
@@ -25,7 +24,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetColor("stroke.subtle", Color::Hex(0xFFE0E0E0), P);
     theme.SetColor("focus.ring", Color::Hex(0xFF0F6CBD), P);
 
-    // 集合视图（ListView/GridView）与滚动条
     theme.SetColor("item.hover", Color::Hex(0xFFF5F5F5), P);
     theme.SetColor("item.selected", Color::Hex(0xFFF0F0F0), P);
     theme.SetColor("item.accent", Color::Hex(0xFF0F6CBD), P);
@@ -33,7 +31,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetColor("scrollbar.thumb", Color::Hex(0x66000000), P);
     theme.SetColor("scrollbar.thumb.hover", Color::Hex(0x99000000), P);
 
-    // 圆角档位（规范：None 0 / Small 2 / Medium 4 / Large 8 / X-Large 12 / Circle 50%）
     theme.SetNumber("radius.none", 0.0, P);
     theme.SetNumber("radius.small", 2.0, P);
     theme.SetNumber("radius.medium", 4.0, P);
@@ -41,7 +38,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("radius.xlarge", 12.0, P);
     theme.SetNumber("radius.circle", 999.0, P);
 
-    // 组件级圆角。按钮/输入走用户偏好 2px，卡片与浮层按规范 4 / 8
     theme.SetNumber("radius.control", 2.0, P);
     theme.SetNumber("radius.card", 4.0, P);
     theme.SetNumber("radius.overlay", 8.0, P);
@@ -56,26 +52,19 @@ void ApplyFluent2(Theme& theme) {
 
     theme.SetNumber("stroke.width", 1.0, P);
 
-    // 动效时长（毫秒）
     theme.SetNumber("core.motion.fast", 150.0, P);
     theme.SetNumber("core.motion.normal", 300.0, P);
     theme.SetNumber("core.motion.slow", 500.0, P);
 
-    // 字体
     theme.SetText("core.font.family", L"Segoe UI Variable Text", P);
     theme.SetNumber("core.font.size", 14.0, P);
     theme.SetNumber("core.font.weight", 400.0, P);
 
-    // 阴影档位：n 是环境阴影的 blur 直径（Fluent 取 2/4/8/16/28/64）
-    // 每档由 key + ambient 两层合成，不再单独暴露 sigma/dy
     theme.SetNumber("shadow.card.n", 2.0, P);
     theme.SetNumber("shadow.hover.n", 16.0, P);
     theme.SetNumber("shadow.overlay.n", 28.0, P);
     theme.SetNumber("shadow.flyout.n", 64.0, P);
 
-    // ---- M3 地基组件 ----
-    // 字体阶梯：16 个角色，字重区分 regular/semibold/bold。
-    // 数值来自 Typography.h 的内建 ramp，主题里写成 token 只是为了能被 xml/代码覆盖。
     for (int i = 0; i < (int)TypeRole::Count; ++i) {
         TypeRole r = (TypeRole)i;
         TypeStyle ts = TypeStyleFor(r);
@@ -85,7 +74,6 @@ void ApplyFluent2(Theme& theme) {
         theme.SetNumber((k + ".weight").c_str(), (double)ts.weight, P);
     }
 
-    // 图标：系统自带图标字体，Win11 是 Segoe Fluent Icons，Win10 回落 MDL2
     theme.SetText("icon.font", L"Segoe Fluent Icons", P);
     // 官方图标的私有字体文件（相对 exe）。族名由字体自己给，这里只约定文件名
     theme.SetText("icon.file.regular", L"icons.ttf", P);
@@ -136,7 +124,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("spinner.speed", 540.0, P);
     theme.SetNumber("spinner.sweep", 270.0, P);
 
-    // ProgressRing / ProgressBar
     theme.SetColor("progressring.color", Color::Hex(0xFF0F6CBD), P);
     theme.SetColor("progressring.track", Color::Hex(0x1F000000), P);
     theme.SetNumber("progressring.size", 32.0, P);
@@ -147,7 +134,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("progressbar.height", 3.0, P);
     theme.SetNumber("progressbar.radius", 1.5, P);
 
-    // AppBarButton 家族（命令条）
     theme.SetColor("appbar.bg", Color::Transparent(), P);
     theme.SetColor("appbar.bg.hover", Color::Hex(0x0D000000), P);
     theme.SetColor("appbar.bg.pressed", Color::Hex(0x15000000), P);
@@ -169,8 +155,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("appbarseparator.thickness", 1.0, P);
     theme.SetNumber("appbarseparator.extent", 24.0, P);
 
-    // ---- M4 输入组件 ----
-    // Button 基座（secondary 语义）。变体只覆盖差异，其余回落这里
     theme.SetColor("button.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("button.bg.hover", Color::Hex(0xFFEBEBEB), P);
     theme.SetColor("button.bg.pressed", Color::Hex(0xFFE0E0E0), P);
@@ -195,8 +179,6 @@ void ApplyFluent2(Theme& theme) {
 
     theme.SetColor("button.primary.bg", Color::Hex(0xFF0F6CBD), P);
     theme.SetColor("button.primary.bg.hover", Color::Hex(0xFF115EA3), P);
-    // Fluent 官方的 AccentFillColorTertiary 是 #0C3B5E，压得太狠，按下的一瞬间
-    // 整块按钮像掉进洞里。这里停在 hover 往下再走一步的位置
     theme.SetColor("button.primary.bg.pressed", Color::Hex(0xFF0E5290), P);
     theme.SetColor("button.primary.bg.disabled", Color::Hex(0xFFF0F0F0), P);
     theme.SetColor("button.primary.fg", Color::Hex(0xFFFFFFFF), P);
@@ -263,7 +245,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("radio.font.line", 20.0, P);
     theme.SetColor("radio.focusRing", Color::Hex(0xFF1B1B1B), P);
 
-    // Switch
     theme.SetColor("switch.track", Color::Hex(0xFFF0F0F0), P);
     theme.SetColor("switch.track.hover", Color::Hex(0xFFE8E8E8), P);
     theme.SetColor("switch.track.pressed", Color::Hex(0xFFDCDCDC), P);
@@ -281,7 +262,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("switch.thumb.radius", 7.0, P);
     theme.SetNumber("switch.motion", 150.0, P);
 
-    // Slider
     theme.SetColor("slider.track", Color::Hex(0xFFE0E0E0), P);
     theme.SetColor("slider.track.hover", Color::Hex(0xFFD6D6D6), P);
     theme.SetColor("slider.fill", Color::Hex(0xFF0F6CBD), P);
@@ -294,7 +274,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("slider.thumb.radius", 10.0, P);
     theme.SetNumber("slider.minWidth", 220.0, P);
 
-    // Input / Search / Spin / Field
     theme.SetColor("input.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("input.bg.hover", Color::Hex(0xFFFAFAFA), P);
     theme.SetColor("input.bg.focus", Color::Hex(0xFFFFFFFF), P);
@@ -332,7 +311,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("field.gap", 4.0, P);
     theme.SetNumber("field.helperGap", 4.0, P);
 
-    // 按钮家族
     theme.SetColor("button.checked.bg", Color::Hex(0x190F6CBD), P);
     theme.SetColor("button.checked.bg.hover", Color::Hex(0x290F6CBD), P);
     theme.SetColor("button.checked.bg.pressed", Color::Hex(0x3B0F6CBD), P);
@@ -357,7 +335,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("splitbutton.icon.size", 16.0, P);
     theme.SetNumber("splitbutton.gap", 8.0, P);
 
-    // 字段家族
     theme.SetNumber("numberbox.button.width", 22.0, P);
     theme.SetNumber("numberbox.arrow", 9.0, P);
     theme.SetColor("numberbox.button", Color::Hex(0xFF424242), P);
@@ -392,14 +369,12 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("nav.font.size", 14.0, P);
     theme.SetNumber("nav.font.line", 20.0, P);
 
-    // 浮层（菜单 / 下拉 / 对话框共用卡片）
     theme.SetColor("popup.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("popup.bg.dark", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("popup.stroke", Color::Hex(0x14000000), P);
     theme.SetNumber("popup.radius", 8.0, P);
     theme.SetNumber("popup.pad", 8.0, P);
 
-    // 菜单
     theme.SetColor("menu.item.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("menu.item.fg.disabled", Color::Hex(0xFFBDBDBD), P);
     theme.SetColor("menu.item.hover", Color::Hex(0x0F000000), P);
@@ -417,7 +392,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("menu.font.size", 14.0, P);
     theme.SetNumber("menu.shortcut.size", 12.0, P);
 
-    // 下拉框（Fluent Dropdown outline 规格）
     theme.SetColor("combo.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("combo.bg.disabled", Color::Hex(0x00000000), P);
     theme.SetColor("combo.fg", Color::Hex(0xFF1B1B1B), P);
@@ -441,7 +415,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("combo.font.size", 14.0, P);
     theme.SetNumber("combo.font.line", 20.0, P);
 
-    // 列表式下拉（Fluent Listbox / Combobox 的浮层）
     theme.SetColor("listbox.item.hover", Color::Hex(0xFFF5F5F5), P);
     theme.SetColor("listbox.item.pressed", Color::Hex(0xFFE0E0E0), P);
     theme.SetColor("listbox.focus.fg", Color::Hex(0xFF000000), P);
@@ -451,7 +424,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("listbox.item.gap", 2.0, P);
     theme.SetNumber("listbox.item.padX", 8.0, P);
     theme.SetNumber("listbox.icon.size", 16.0, P);
-    // 消息条
     theme.SetColor("bar.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("bar.fg.sub", Color::Hex(0xFF4A4A4A), P);
     theme.SetColor("bar.close.fg", Color::Hex(0xFF5C5C5C), P);
@@ -472,7 +444,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("bar.title.size", 14.0, P);
     theme.SetNumber("bar.text.size", 13.0, P);
 
-    // 工具提示
     theme.SetColor("tooltip.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("tooltip.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("tooltip.stroke", Color::Hex(0xFFE0E0E0), P);
@@ -482,7 +453,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("tooltip.font.size", 12.0, P);
     theme.SetNumber("tooltip.font.line", 16.0, P);
 
-    // 对话框
     theme.SetColor("dialog.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("dialog.title.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("dialog.text.fg", Color::Hex(0xFF424242), P);
@@ -498,7 +468,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("dialog.padding", 24.0, P);
     theme.SetNumber("dialog.title.size", 18.0, P);
     theme.SetNumber("dialog.text.size", 13.0, P);
-    // 深色主题要用的细项（浅色值）：控件里原来写死在这几处，得先有 token 才能跟着换
     theme.SetColor("input.icon", Color::Hex(0xFF5C5C5C), P);
     theme.SetColor("input.icon.hover", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("numberbox.button.disabled", Color::Hex(0xFFBDBDBD), P);
@@ -509,7 +478,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetColor("datepicker.icon", Color::Hex(0xFF5C5C5C), P);
     theme.SetColor("splitbutton.stroke.disabled", Color::Hex(0xFFE5E5E5), P);
 
-    // 选择器家族（TimePicker / DatePicker / ColorPicker 及其下拉面板）
     theme.SetColor("flyout.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("flyout.stroke", Color::Hex(0xFFE0E0E0), P);
     theme.SetColor("flyout.row.hover", Color::Hex(0x0F000000), P);
@@ -550,8 +518,6 @@ void ApplyFluent2(Theme& theme) {
 
     theme.SetNumber("dialog.button.height", 32.0, P);
 
-    // ---- TitleBar / Pager (窗口壳与分页) ----
-    // 标题栏本身不画底色（透 Mica），只画字和三个系统键的悬停层。
     theme.SetColor("titlebar.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("titlebar.sub.fg", Color::Hex(0xFF6E6E6E), P);
     theme.SetColor("titlebar.button.hover", Color::Hex(0x0F000000), P);
@@ -575,7 +541,6 @@ void ApplyFluent2(Theme& theme) {
     theme.SetColor("pips.arrow.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("pips.fg.disabled", Color::Hex(0xFFBDBDBD), P);
 
-    // ---- MenuBar / TabView ----
     theme.SetColor("menubar.fg", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("menubar.fg.open", Color::Hex(0xFF1B1B1B), P);
     theme.SetColor("menubar.bg.hover", Color::Hex(0x0F000000), P);
@@ -596,13 +561,9 @@ void ApplyFluent2(Theme& theme) {
 }
 
 void ApplyFluent2Dark(Theme& theme) {
-    // 几何、字号、字重两份共用，先按浅色铺一遍，下面只换颜色。
-    // 同 Origin 后写覆盖前写，所以浅色/深色来回切结果都是确定的。
     ApplyFluent2(theme);
     const Origin P = Origin::Preset;
 
-    // ---- 表面与文本 ----
-    // Fluent 2 深色：窗口底 #202020、卡片 #2B2B2B、强调色 #60CDFF（其上用黑字）
     theme.SetColor("surface.base", Color::Hex(0xFF202020), P);
     theme.SetColor("surface.card", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("surface.overlay", Color::Hex(0xFF2B2B2B), P);
@@ -616,7 +577,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("stroke.subtle", Color::Hex(0xFF3D3D3D), P);
     theme.SetColor("focus.ring", Color::Hex(0xFFFFFFFF), P);
 
-    // 集合视图（ListView/GridView）与滚动条
     theme.SetColor("item.hover", Color::Hex(0xFF2E2E2E), P);
     theme.SetColor("item.selected", Color::Hex(0xFF292929), P);
     theme.SetColor("item.accent", Color::Hex(0xFF60CDFF), P);
@@ -626,7 +586,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("icon.color", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("divider.color", Color::Hex(0xFF2E2E2E), P);
 
-    // ---- Badge / Tag / Avatar / Skeleton ----
     theme.SetColor("badge.bg", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("badge.fg", Color::Hex(0xFF000000), P);
 
@@ -641,7 +600,6 @@ void ApplyFluent2Dark(Theme& theme) {
 
     theme.SetColor("skeleton.bg", Color::Hex(0xFF2E2E2E), P);
 
-    // ---- 进度 ----
     theme.SetColor("spinner.color", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("spinner.track", Color::Hex(0x1FFFFFFF), P);
     theme.SetColor("progressring.color", Color::Hex(0xFF60CDFF), P);
@@ -650,7 +608,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("progressbar.track", Color::Hex(0xFF3A3A3A), P);
     theme.SetColor("progressbar.error", Color::Hex(0xFFFF99A4), P);
 
-    // ---- AppBar ----
     theme.SetColor("appbar.bg.hover", Color::Hex(0x14FFFFFF), P);
     theme.SetColor("appbar.bg.pressed", Color::Hex(0x0AFFFFFF), P);
     theme.SetColor("appbar.bg.checked", Color::Hex(0x2960CDFF), P);
@@ -661,10 +618,8 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("appbar.focusRing", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("appbarseparator.color", Color::Hex(0xFF3D3D3D), P);
 
-    // ---- Button ----
     theme.SetColor("button.bg", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("button.bg.hover", Color::Hex(0xFF323232), P);
-    // 深色底按下是"再压暗一点"，不是变亮
     theme.SetColor("button.bg.pressed", Color::Hex(0xFF232323), P);
     theme.SetColor("button.bg.disabled", Color::Hex(0xFF242424), P);
     theme.SetColor("button.fg", Color::Hex(0xFFFFFFFF), P);
@@ -677,7 +632,6 @@ void ApplyFluent2Dark(Theme& theme) {
 
     theme.SetColor("button.primary.bg", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("button.primary.bg.hover", Color::Hex(0xFF4FC3F7), P);
-    // 按下比 hover 再深一档，但别掉进洞里（浅色主题同款教训）
     theme.SetColor("button.primary.bg.pressed", Color::Hex(0xFF3DAEE0), P);
     theme.SetColor("button.primary.bg.disabled", Color::Hex(0xFF242424), P);
     theme.SetColor("button.primary.fg", Color::Hex(0xFF000000), P);
@@ -695,13 +649,11 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("button.checked.fg", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("button.checked.stroke", Color::Hex(0xFF60CDFF), P);
 
-    // ---- 链接 ----
     theme.SetColor("link.fg", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("link.fg.hover", Color::Hex(0xFF9CD6FF), P);
     theme.SetColor("link.fg.visited", Color::Hex(0xFFC3A7FF), P);
     theme.SetColor("link.fg.disabled", Color::Hex(0xFF5C5C5C), P);
 
-    // ---- Checkbox / Radio / Switch / Slider ----
     theme.SetColor("checkbox.bg", Color::Hex(0xFF1C1C1C), P);
     theme.SetColor("checkbox.bg.hover", Color::Hex(0xFF262626), P);
     theme.SetColor("checkbox.bg.pressed", Color::Hex(0xFF1A1A1A), P);
@@ -749,7 +701,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("slider.thumb.hover", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("slider.thumb.border", Color::Hex(0xFF1C1C1C), P);
 
-    // ---- Input / Search / Spin / Field ----
     theme.SetColor("input.bg", Color::Hex(0xFF1F1F1F), P);
     theme.SetColor("input.bg.hover", Color::Hex(0xFF262626), P);
     theme.SetColor("input.bg.focus", Color::Hex(0xFF1F1F1F), P);
@@ -772,7 +723,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("field.helper", Color::Hex(0xFF8A8A8A), P);
     theme.SetColor("field.error", Color::Hex(0xFFFF99A4), P);
 
-    // ---- SplitButton / NumberBox / Suggest ----
     theme.SetColor("splitbutton.bg", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("splitbutton.bg.hover", Color::Hex(0xFF323232), P);
     theme.SetColor("splitbutton.bg.pressed", Color::Hex(0xFF232323), P);
@@ -790,12 +740,10 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("suggest.item.hover", Color::Hex(0x14FFFFFF), P);
     theme.SetColor("suggest.fg", Color::Hex(0xFFFFFFFF), P);
 
-    // ---- 窗口壳 ----
     theme.SetColor("shell.bg", Color::Hex(0xFF202020), P);
     theme.SetColor("shell.card", Color::Hex(0xFF272727), P);
     theme.SetColor("shell.card.stroke", Color::Hex(0x0FFFFFFF), P);
 
-    // ---- 导航 ----
     theme.SetColor("nav.bg", Color::Hex(0x00000000), P);
     theme.SetColor("nav.item.hover", Color::Hex(0x08FFFFFF), P);
     theme.SetColor("nav.item.selected", Color::Hex(0x0FFFFFFF), P);
@@ -803,7 +751,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("nav.item.fg.selected", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("nav.accent", Color::Hex(0xFF60CDFF), P);
 
-    // ---- 浮层 / 菜单 / 下拉 / 提示 ----
     theme.SetColor("popup.bg", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("popup.stroke", Color::Hex(0x1FFFFFFF), P);
     theme.SetColor("menu.item.fg", Color::Hex(0xFFFFFFFF), P);
@@ -836,7 +783,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("bar.fg.sub", Color::Hex(0xFFC7C7C7), P);
     theme.SetColor("bar.close.fg", Color::Hex(0xFFB0B0B0), P);
     theme.SetColor("bar.action.fg", Color::Hex(0xFF60CDFF), P);
-    // 深色下消息条是"压低明度 + 保住语义色"，不是把浅色底直接反相
     theme.SetColor("bar.info.bg", Color::Hex(0xFF17293A), P);
     theme.SetColor("bar.info.accent", Color::Hex(0xFF60CDFF), P);
     theme.SetColor("bar.success.bg", Color::Hex(0xFF12291A), P);
@@ -862,7 +808,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("dialog.close.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("dialog.close.stroke", Color::Hex(0xFF3D3D3D), P);
 
-    // 细项（浅色段里那批）
     theme.SetColor("input.icon", Color::Hex(0xFFC7C7C7), P);
     theme.SetColor("input.icon.hover", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("numberbox.button.disabled", Color::Hex(0xFF5C5C5C), P);
@@ -873,7 +818,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("datepicker.icon", Color::Hex(0xFFC7C7C7), P);
     theme.SetColor("splitbutton.stroke.disabled", Color::Hex(0xFF2E2E2E), P);
 
-    // 选择器家族
     theme.SetColor("flyout.bg", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("flyout.stroke", Color::Hex(0xFF3D3D3D), P);
     theme.SetColor("flyout.row.hover", Color::Hex(0x14FFFFFF), P);
@@ -912,7 +856,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("colorpicker.focus", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("colorpicker.stroke.disabled", Color::Hex(0xFF2E2E2E), P);
 
-    // ---- TitleBar / Pager (窗口壳与分页) ----
     theme.SetColor("titlebar.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("titlebar.sub.fg", Color::Hex(0xFFB4B4B4), P);
     theme.SetColor("titlebar.button.hover", Color::Hex(0x17FFFFFF), P);
@@ -935,7 +878,6 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("pips.arrow.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("pips.fg.disabled", Color::Hex(0xFF5C5C5C), P);
 
-    // ---- MenuBar / TabView ----
     theme.SetColor("menubar.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("menubar.fg.open", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("menubar.bg.hover", Color::Hex(0x17FFFFFF), P);
@@ -955,5 +897,4 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("tabview.stroke", Color::Hex(0xFF2C2C2C), P);
 }
 
-
-} // namespace xgui
+}

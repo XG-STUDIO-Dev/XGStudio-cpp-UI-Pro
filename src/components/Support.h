@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 地基组件共用的量字/居中细节。只在实现层使用，不进公开头。
 
 #pragma once
 
@@ -24,7 +22,6 @@ inline Rect CenterIn(const Rect& box, const Size& s) {
     return Rect(box.x + (box.w - s.w) * 0.5f, box.y + (box.h - s.h) * 0.5f, s.w, s.h);
 }
 
-// 文本在盒子里垂直居中：横向由 spec.align 负责，纵向这里补
 inline float CenterY(const Rect& box, float textH) {
     return box.y + (box.h - textH) * 0.5f;
 }
@@ -39,5 +36,5 @@ inline std::wstring PickIconFont(Renderer& r, const std::wstring& preferred) {
     return L"Segoe UI";
 }
 
-} // namespace detail
-} // namespace xgui
+}
+}

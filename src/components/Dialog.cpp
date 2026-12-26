@@ -13,7 +13,7 @@ namespace xgui {
 
 Dialog::Dialog() : Popup("dialog") {
     SetModal(true);
-    SetDismissOnOutside(false);   // 模态框点外面不关，得显式选
+    SetDismissOnOutside(false);  // 模态框点外面不关，得显式选
     SetDismissOnEsc(true);
     A11y().role = "dialog";
     A11y().modal = true;
@@ -163,7 +163,7 @@ void Dialog::OnPointerMove(const Point& p) {
 }
 
 bool Dialog::PopupKey(int vk) {
-    if (vk == 0x0D) {   // Enter = 主操作
+    if (vk == 0x0D) {  // Enter = 主操作
         if (hasPrimary_) {
             auto cb = onPrimary_;
             Close();
@@ -180,4 +180,4 @@ bool Dialog::PopupKey(int vk) {
     return false;
 }
 
-} // namespace xgui
+}

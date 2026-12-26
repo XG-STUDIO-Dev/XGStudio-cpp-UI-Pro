@@ -11,12 +11,12 @@ namespace xgui {
 
 ToolTip::ToolTip() : Popup("tooltip") {
     SetModal(false);
-    SetDismissOnOutside(false);   // 提示不吃点击，鼠标一动就自己收
+    SetDismissOnOutside(false);  // 提示不吃点击，鼠标一动就自己收
     SetDismissOnEsc(false);
     A11y().role = "tooltip";
     TabIndex = -1;
     SetGap(4.f);
-    SetCenterOnAnchor(true);   // 提示框以控件中线对齐，而不是左边缘对齐
+    SetCenterOnAnchor(true);  // 提示框以控件中线对齐，而不是左边缘对齐
     shadowAlpha_ = 0.10f;
     shadowSpread_ = 8.f;
     shadowOffset_ = 8.f;
@@ -66,4 +66,4 @@ void ToolTip::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style
     dl.PopClip();
 }
 
-} // namespace xgui
+}

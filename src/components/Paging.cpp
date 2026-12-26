@@ -10,9 +10,7 @@
 namespace xgui {
 namespace {
 const std::wstring kEmpty;
-} // namespace
-
-// ============================ PagerControl ============================
+}
 
 PagerControl::PagerControl() : Control("pager") {
     spec_.size = 12.f;
@@ -99,7 +97,6 @@ void PagerControl::BuildSlots() {
 }
 
 Size PagerControl::Measure(const Size& available, Renderer*) {
-    // 宽度按槽数估：页数少时全列，多了折叠成 首页 + … + 当前 + … + 末页，再加两个箭头
     int n = 0;
     if (count_ > 0) n = (count_ <= 7 ? count_ : 5) + 2;
     const float w = (float)n * (btn_ + gap_);
@@ -112,9 +109,6 @@ void PagerControl::Arrange(const Rect& r) {
     LayoutSlots();
 }
 
-// 槽位 = 数据槽（页码 / 省略号）两侧各加一个箭头，一起摆进 slots_。
-// Go / SetPage / SetPageCount 改完页号都要走这里重排一次，不能只标脏：
-// 换了页，折叠结果和当前项都变了，几何必须跟着变。
 void PagerControl::LayoutSlots() {
     BuildSlots();
     const int n = (int)slots_.size();
@@ -199,7 +193,6 @@ void PagerControl::OnPointerLeave() {
 void PagerControl::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     if (rect_.Empty() || slots_.empty()) return;
 
-    // 整块的悬停淡入：Pager 自己收 Hovered 状态，按钮之间仍瞬切保证跟手
     const float hovT = HoverT() > 0.01f ? HoverT() : 1.f;
     const bool dis = Disabled();
 
@@ -226,7 +219,6 @@ void PagerControl::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
         else if (s.ellipsis) fg = ellipsisFg_;
 
         if (s.prev || s.next) {
-            // "<" / ">" 用两条短线画，和 TitleBar 的 chevron 同一套画法
             const float cx = s.r.CX();
             const float cy = s.r.CY();
             const float a = 4.f;
@@ -240,8 +232,6 @@ void PagerControl::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
         }
     }
 }
-
-// ============================ PipsPager ============================
 
 PipsPager::PipsPager() : Control("pipspager") {
     A11y().role = "pips";
@@ -321,7 +311,6 @@ void PipsPager::BuildHits() {
 
     for (int i = 0; i < visible; ++i) {
         const int p = start + i;
-        // 当前页的点画成 1.5 倍宽的胶囊；后面的点顺次让位
         const float dw = (p == page_) ? dot_ * 1.5f : dot_;
         Hit h;
         h.kind = Hit::Kind::Dot;
@@ -418,4 +407,4 @@ void PipsPager::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     }
 }
 
-} // namespace xgui
+}

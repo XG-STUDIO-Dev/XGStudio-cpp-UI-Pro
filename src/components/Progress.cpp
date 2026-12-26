@@ -13,15 +13,12 @@ namespace {
 constexpr float kPi = 3.14159265358979f;
 
 float Clamp01(float v) { return v < 0.f ? 0.f : (v > 1.f ? 1.f : v); }
-} // namespace
-
-// ---------------------------------------------------------------- ProgressRing
+}
 
 ProgressRing::ProgressRing() : Control("progressring") {}
 
 void ProgressRing::SetSize(float px) {
     size_ = (std::max)(8.f, px);
-    // 描边跟直径走：Fluent 里 16→2、32→3、64→4，线性插值取整
     stroke_ = Clampf(size_ * 0.09375f, 2.f, 4.f);
 }
 
@@ -39,7 +36,6 @@ void ProgressRing::OnStyleChanged() {
     const StyleSnapshot& s = Style();
     color_ = s.ColorOf("progressring.color", s.ColorOf("accent", Color::Hex(0xFF0F6CBD)));
     track_ = s.ColorOf("progressring.track", Color::Hex(0x1F000000));
-    // 尺寸也可由主题给（画廊里按档位摆放时用得上）
     float tokenSize = s.Number("progressring.size", size_);
     if (tokenSize > 0.f && tokenSize != size_) SetSize(tokenSize);
     stroke_ = s.Number("progressring.stroke", stroke_);
@@ -56,7 +52,6 @@ bool ProgressRing::Tick(float dt) {
     if (dt <= 0.f) return false;
     bool moved = false;
     if (indeterminate_) {
-        // 旋转 + 弧长呼吸，两个频率不同才有"活"的感觉
         angle_ = std::fmod(angle_ + 260.f * dt, 360.f);
         phase_ += dt / 1.4f;
         if (phase_ >= 1.f) phase_ -= std::floor(phase_);
@@ -82,7 +77,6 @@ void ProgressRing::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
     if (track_.a > 0.f) dl.Arc(c, r, 0.f, 359.9f, stroke_, track_);
 
     if (indeterminate_) {
-        // 60°..300° 呼吸；用 (1-cos)/2 让两端自然停一下
         float k = 0.5f - 0.5f * std::cos(phase_ * 2.f * kPi);
         float sweep = 60.f + 240.f * k;
         dl.Arc(c, r, angle_ - 90.f, sweep, stroke_, color_);
@@ -90,11 +84,9 @@ void ProgressRing::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&)
     }
 
     float sweep = 360.f * Clamp01(shown_);
-    if (sweep <= 0.4f) return;   // 太小画出来就是个点，不如不画
+    if (sweep <= 0.4f) return;  // 太小画出来就是个点，不如不画
     dl.Arc(c, r, -90.f, sweep, stroke_, color_);
 }
-
-// ---------------------------------------------------------------- ProgressBar
 
 ProgressBar::ProgressBar() : Control("progressbar") {}
 
@@ -151,7 +143,6 @@ void ProgressBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) 
 
     if (barState_ == BarState::Indeterminate) {
         if (track_.a > 0.f) dl.FillRound(trackRect, r, track_);
-        // 40% 宽度的块，从左侧 -40% 扫到 100%，两端各留一点收尾
         const float w = rect_.w * 0.4f;
         const float x = rect_.x + (rect_.w + w) * phase_ - w;
         Rect bar(x, y, w, barH_);
@@ -170,9 +161,8 @@ void ProgressBar::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) 
     const float frac = Clamp01(shown_);
     if (frac <= 0.f) return;
     float w = rect_.w * frac;
-    // 极短时别退化成一条竖线，至少给一个圆头宽度
     if (w < barH_) w = (std::min)(barH_, rect_.w);
     dl.FillRound(Rect(rect_.x, y, w, barH_), r, fill);
 }
 
-} // namespace xgui
+}

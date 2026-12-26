@@ -11,12 +11,8 @@
 namespace xgui {
 
 namespace {
-// 进出场时长现在挂在 Popup 上（Popup::SetTiming），这里只留滑入距离。
-// 滑入距离。Fluent 的浮层就是从上沿滑出十来像素，再多就成抽屉了。
 constexpr float kSlideDip = 10.f;
 }
-
-// ---------------------------------------------------------------- Popup
 
 Popup::Popup(const char* name) : Control(name) {
     SetElevationMotion(0.f);
@@ -38,14 +34,12 @@ void Popup::PlaceTo(const Rect& client, const Size& want) {
     float y = client.y;
 
     if (anchor_.Empty()) {
-        // 没有锚点：居中（对话框）
         x = client.x + (client.w - w) * 0.5f;
         y = client.y + (client.h - h) * 0.5f;
     } else {
         if (matchWidth_) w = anchor_.w;
         int dir = placement_;
 
-        // 放不下就翻到对侧：先看够不够，再比两侧谁更宽裕
         if (flip_) {
             float below = client.B() - (anchor_.B() + gap_);
             float above = anchor_.y - client.y - gap_;
@@ -75,14 +69,9 @@ void Popup::PlaceTo(const Rect& client, const Size& want) {
 
 void Popup::PaintCard(DrawList& dl, const Rect& r, float radius, const Color& bg,
                       const Color& stroke) const {
-    // 分层近似高斯投影。这里有两条硬约束：
-    //  1) 8 位 alpha 的量化步长是 1/255≈0.004。单层 alpha 低于这个量级会被直接舍入成 0，
-    //     层数堆再多也等于没画（之前 24 层就是这么消失的）。
-    //  2) 层与层之间的 grow 步进要小于 1.5px，否则边缘会看出同心台阶。
-    // 于是取 12 层 × 每层 ~5/255，环带累计约 18%，既够浓又够匀。
     const int kLayers = 12;
     for (int i = kLayers; i >= 1; --i) {
-        float t = (float)i / (float)kLayers;                     // 1 = 最外圈
+        float t = (float)i / (float)kLayers;  // 1 = 最外圈
         float grow = shadowSpread_ * std::pow(t, 1.35f);
         float a = (shadowAlpha_ / 9.f) * (0.55f + 0.45f * t);
         dl.FillRound(Rect(r.x - grow, r.y - grow + shadowOffset_, r.w + grow * 2.f, r.h + grow * 2.f),
@@ -111,8 +100,6 @@ void Popup::Close() {
 }
 
 bool Popup::Tick(float dt) { return openM_.Tick(dt); }
-
-// ---------------------------------------------------------------- PopupHost
 
 PopupHost& PopupHost::Instance() {
     static PopupHost host;
@@ -151,21 +138,17 @@ void PopupHost::Open(Popup* p) {
     }
 
     stack_.push_back(p);
-    // 开关状态直接压在控件上，子类 Paint 读它决定箭头方向之类
     p->open_ = true;
     p->openM_.Jump(0.f);
     p->openM_.Set(1.f, p->openSeconds_, p->openCurve_);
     Relayout(p);
     if (invalidate_) {
         Rect d = p->Bounds().Inflate(40.f);
-        if (p->Modal() || p->Scrim().a > 0.f) d = d.Union(client_);   // 遮罩是整屏的
+        if (p->Modal() || p->Scrim().a > 0.f) d = d.Union(client_);  // 遮罩是整屏的
         invalidate_(d);
     }
 }
 
-// 开始退场。不摘栈——对象得留在栈上把最后 100ms 画完，动画结束才由 Tick 移除。
-// 标记成 closing 的那一刻 open_ 就变 false：逻辑上已经关了，命中、键盘、子类的
-// "展开中"判断全部按关着走，只有绘制还看得到它。
 void PopupHost::Close(Popup* p) {
     if (!p || p->closing_ || !p->open_) return;
     Rect old = p->Bounds().Inflate(40.f);
@@ -196,7 +179,6 @@ void PopupHost::Detach(Popup* p) {
 
 void PopupHost::CloseAll() {
     if (stack_.empty()) return;
-    // 从顶往下关，里层的 onClosed 先收到
     while (!stack_.empty()) {
         Popup* p = stack_.back();
         stack_.pop_back();
@@ -215,14 +197,13 @@ Rect PopupHost::Relayout(Popup* p) {
     Rect old = p->Bounds().Inflate(40.f);
     if (p->Modal() || p->Scrim().a > 0.f) old = old.Union(client_);
     p->InvalidateStyle();
-    p->Style();   // 让 OnStyleChanged 先跑，尺寸可能变
+    p->Style();  // 让 OnStyleChanged 先跑，尺寸可能变
     Size want = p->MeasurePopup(r_, client_);
     p->PlaceTo(client_, want);
     return old;
 }
 
 Popup* PopupHost::Top() const {
-    // 正在退场的浮层已经"逻辑关闭"，不该再接输入
     for (auto it = stack_.rbegin(); it != stack_.rend(); ++it) {
         if (!(*it)->closing_) return *it;
     }
@@ -255,7 +236,6 @@ bool PopupHost::PointerDown(const Point& p, Control* hitControl) {
 
     Popup* hit = Find(p);
     if (hit) {
-        // 只有最顶层吃输入；被盖住的下层浮层当不存在
         if (hit != top) return true;
         hit->OnPointerDown(p);
         return true;
@@ -268,7 +248,6 @@ bool PopupHost::PointerDown(const Point& p, Control* hitControl) {
         return true;
     }
 
-    // 点在浮层外面：只关最上面那一层（WinUI 的层级语义），且它允许外点关闭
     if (top->dismissOutside_) Close(top);
     // 不管关没关，这次点击都不往下传：否则点"外面"的同时会顺手点到下面的按钮
     return true;
@@ -277,7 +256,7 @@ bool PopupHost::PointerDown(const Point& p, Control* hitControl) {
 bool PopupHost::PointerUp(const Point& p) {
     Popup* top = Top();
     if (!top) return false;
-    if (!top->modal_ && !top->dismissOutside_) return false;   // 纯显示浮层不吞抬起
+    if (!top->modal_ && !top->dismissOutside_) return false;  // 纯显示浮层不吞抬起
     if (top->Bounds().Contains(p)) top->OnPointerUp(p);
     return true;
 }
@@ -285,7 +264,7 @@ bool PopupHost::PointerUp(const Point& p) {
 bool PopupHost::PointerMove(const Point& p) {
     Popup* top = Top();
     if (!top) return false;
-    if (!top->modal_ && !top->dismissOutside_) return false;   // 鼠标动一下就该由页面决定关不关提示
+    if (!top->modal_ && !top->dismissOutside_) return false;  // 鼠标动一下就该由页面决定关不关提示
     top->OnPointerMove(p);
     return top->Bounds().Contains(p);
 }
@@ -309,7 +288,7 @@ bool PopupHost::Key(int vk) {
         Close(top);
         return true;
     }
-    return true;   // 有浮层时键盘不外泄
+    return true;  // 有浮层时键盘不外泄
 }
 
 bool PopupHost::Char(wchar_t ch) {
@@ -333,8 +312,6 @@ void PopupHost::Paint(Renderer& r, DrawList& dl) {
             p->Paint(r, dl, p->Style());
             continue;
         }
-        // 进场两种：菜单整块从锚点那侧滑进来；下拉框的列表绕横中线上线同时展开。
-        // 后者如果用滑动，列表就会从控件上沿往下铺，跟菜单混成一回事了。
         const Rect rc = p->rect_;
         if (p->enter_ == Popup::EnterStyle::ExpandVertical) {
             const float sy = 0.18f + 0.82f * t;
@@ -388,4 +365,4 @@ Rect PopupHost::Damage() const {
     return d;
 }
 
-} // namespace xgui
+}

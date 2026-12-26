@@ -13,8 +13,6 @@
 
 namespace xgui {
 
-// ---------------------------------------------------------------- PasswordBox
-
 PasswordBox::PasswordBox() : Input("passwordbox") {
     SetPassword(true);
     A11y().role = "password box";
@@ -48,7 +46,6 @@ void PasswordBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     Input::Paint(renderer, dl, style);
     if (rect_.Empty()) return;
 
-    // 眼睛按钮贴在右侧，点一下切明文
     float r = 24.f;
     revealRect_ = Rect(rect_.R() - 2.f - r, rect_.CY() - r * 0.5f, r, r);
     if (hovEye_ && !HasState(ControlState::Disabled))
@@ -72,8 +69,6 @@ void PasswordBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
                 : (hovEye_ ? st.ColorOf("input.icon.hover", Color::Hex(0xFF1B1B1B))
                            : st.ColorOf("input.icon", Color::Hex(0xFF5C5C5C))));
 }
-
-// ---------------------------------------------------------------- NumberBox
 
 NumberBox::NumberBox() : Input("numberbox") { A11y().role = "spin button"; }
 
@@ -162,11 +157,9 @@ void NumberBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& sty
         dl.Text(h, Rect(box.x + (box.w - b.w) * 0.5f, detail::CenterY(box, b.h), b.w, b.h),
                 dis ? Style().ColorOf("numberbox.button.disabled", Color::Hex(0xFFBDBDBD)) : arrowColor_);
     };
-    arrow(u, 62135);   // chevron_up
-    arrow(d, 62116);   // chevron_down
+    arrow(u, 62135);  // chevron_up
+    arrow(d, 62116);  // chevron_down
 }
-
-// ---------------------------------------------------------------- AutoSuggestBox
 
 AutoSuggestBox::AutoSuggestBox() : Input("autosuggest") { A11y().role = "combo box"; }
 
@@ -199,13 +192,11 @@ void AutoSuggestBox::OnStyleChanged() {
     itemText_ = s.ColorOf("suggest.fg", Color::Hex(0xFF1B1B1B));
     iconSize_ = s.Number("suggest.icon.size", 16.f);
     iconColor_ = s.ColorOf("suggest.icon", Color::Hex(0xFF5C5C5C));
-    // search_24_regular
     searchGlyph_ = 63120;
 }
 
 int AutoSuggestBox::ItemAt(const Point& p) const {
     if (!open_ || items_.empty()) return -1;
-    // 面板挂在输入框下方：纵向起点是底边，不是右边（以前写成 R() 导致点不中）
     float top = rect_.B() + gapY_ + panelPad_;
     float bottom = top + (std::min)((float)items_.size() * itemH_,
                                    itemH_ * 8.f);
@@ -259,7 +250,6 @@ void AutoSuggestBox::OnKeyDown(int vk) {
 void AutoSuggestBox::OnPointerDown(const Point& p) {
     int idx = ItemAt(p);
     if (idx >= 0) { CommitItem(idx); return; }
-    // 点在面板外：收起就走，别顺手把面板又打开
     if (!rect_.Contains(p)) {
         if (open_) { open_ = false; Invalidate(); }
         return;
@@ -288,7 +278,6 @@ void AutoSuggestBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
     Input::Paint(renderer, dl, style);
     if (rect_.Empty()) return;
 
-    // 左上放大镜：先于建议面板画，跟输入框一起出现
     if (searchGlyph_) {
         TextSpec g;
         const std::wstring& reg = renderer.FamilyOfFile(L"icons.ttf");
@@ -340,4 +329,4 @@ void AutoSuggestBox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot
     dl.PopClip();
 }
 
-} // namespace xgui
+}

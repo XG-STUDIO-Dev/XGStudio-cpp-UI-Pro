@@ -64,7 +64,7 @@ Color FromLab(const Lab& lab, float alpha = 1.f) {
 Lch ToLch(const Color& c) {
     Lab lab = ToLab(c);
     float C = std::sqrt(lab.a * lab.a + lab.b * lab.b);
-    float h = std::atan2(lab.b, lab.a);           // 弧度
+    float h = std::atan2(lab.b, lab.a);  // 弧度
     return Lch{ lab.L, C, h };
 }
 
@@ -87,7 +87,7 @@ Color Move(Color c, float dL, float cMul) {
     return FromLch(lch);
 }
 
-} // namespace
+}
 
 float RelativeLuminance(const Color& c) {
     float r = SrgbToLinear(Clampf(c.r, 0.f, 1.f));
@@ -130,12 +130,10 @@ AccentPalette DeriveAccent(const Color& accent, const Color& surface) {
     p.pressed = Move(accent, -0.05f, 1.0f);
 
     Lch base = ToLch(accent);
-    // 浅底：亮度拉到接近 surface，彩度压到 1/4 左右
     p.selected = FromLch(Lch{ 0.88f, base.C * 0.42f, base.h });
     p.subtle = FromLch(Lch{ 0.955f, base.C * 0.28f, base.h });
     p.border = FromLch(Lch{ 0.72f, base.C * 0.55f, base.h });
 
-    // 禁用：去彩度 + 提亮，但仍要能看见
     p.disabled = FromLch(Lch{ 0.80f, base.C * 0.16f, base.h });
 
     p.focusRing = Move(accent, +0.03f, 1.0f);
@@ -144,11 +142,11 @@ AccentPalette DeriveAccent(const Color& accent, const Color& surface) {
     Color dark = Color::Hex(0xFF101010);
     p.onAccent = ContrastRatio(white, accent) >= ContrastRatio(dark, accent) ? white : dark;
 
-    for (int i = 0; i < 8; ++i) {                        // 深 → 浅
+    for (int i = 0; i < 8; ++i) {  // 深 → 浅
         float L = 0.42f + (0.98f - 0.42f) * ((float)i / 7.f);
         p.tints[i] = FromLch(Lch{ L, base.C * (0.20f + 0.55f * (1.f - (float)i / 7.f)), base.h });
     }
-    for (int i = 0; i < 5; ++i) {                        // 浅 → 深
+    for (int i = 0; i < 5; ++i) {  // 浅 → 深
         float L = 0.86f - 0.11f * (float)i;
         p.shades[i] = FromLch(Lch{ L, base.C * 0.7f, base.h });
     }
@@ -161,7 +159,6 @@ AccentPalette DeriveAccent(const Color& accent, const Color& surface) {
 
 AccentPalette DeriveAccentDark(const Color& accent, const Color& surface) {
     AccentPalette p = DeriveAccent(accent, surface);
-    // 深色主题里"浅底"要往暗走，选中/淡底反过来
     Lch base = ToLch(accent);
     p.hover = Move(accent, +0.06f, 1.f);
     p.pressed = Move(accent, -0.03f, 1.f);
@@ -181,4 +178,4 @@ AccentPalette DeriveAccentDark(const Color& accent, const Color& surface) {
     return p;
 }
 
-} // namespace xgui
+}

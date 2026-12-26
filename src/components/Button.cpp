@@ -117,23 +117,14 @@ void Button::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     float r = EffectiveRadius(radius_, rect_.w, rect_.h);
     if (bg.a > 0.f) dl.FillRound(rect_, r, bg);
     if (stroke.a > 0.f) dl.StrokeRound(rect_, r, 1.f, stroke);
-    // 底边不额外加宽，只把这一条换成深一档的颜色：外框 1px 被它整段盖掉，
-    // 四边仍然都是 1px，差别只在底部深 8%。按下去这 8% 收回去——按钮压平了，
-    // 底下那条"承重"的暗线也就没了。
-    // 只给"有描边"的按钮画，primary（填充）、subtle / transparent（无框）都拿不到
     if (!dis && stroke.a > 0.f) {
         float k = 0.92f + 0.08f * prsT;
         Color bottom(stroke.r * k, stroke.g * k, stroke.b * k, stroke.a);
         dl.Underline(rect_, r, bottom, 1.f);
     }
 
-    // 焦点环：贴边外扩 2，Fluent 是双环，这里先用单环顶住
     if (foc) dl.StrokeRound(rect_.Inflate(2.f), r + 2.f, 2.f, focusRing_);
 
-    // 内容（图标 + 文本）整体居中。字号跟着按钮自己的尺寸走：minH 是标准档，
-    // 按钮比标准档高就按高度等比放大（封顶 1.5 倍，免得 96 高的块里出现 40pt 的字）；
-    // 宽度或高度放不下就往下缩，缩到 0.7 倍还不够就交给省略号。
-    // 之前是"字号定死、原地画出去"，字会压在按钮外面。
     const float unitH = (minH_ > 0.f) ? (rect_.h / minH_) : 1.f;
     float sc = (std::min)(1.5f, (std::max)(1.0f, unitH));
     float availW = rect_.w - padH_ * 2.f - ContentInsetRight();
@@ -141,9 +132,6 @@ void Button::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     if (availW < 4.f) availW = 4.f;
 
     TextSpec ts = spec_;
-    // 行高必须跟着字号一起放：theme 里的 button.font.line 是按 14pt 那一档写死的
-    // （20），字号被调到 24 的时候行高还是 20，TextBounds 报 20 高、字却画 32 高，
-    // 量出来"放得下"其实放不下。行高明显小于字号本身时，按 1.4 倍的行距重算。
     const float lineRatio = (spec_.lineHeight >= spec_.size * 1.15f)
                                 ? (spec_.lineHeight / spec_.size)
                                 : 1.4f;
@@ -192,13 +180,13 @@ void Button::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
         std::wstring ch(1, (wchar_t)glyph_);
         gh = renderer.AddText(ch, g, iconSc);
         gb = renderer.TextBounds(gh);
-        iconW = iconSc;   // 布局按字号占位，不跟字体 advance 浮动
+        iconW = iconSc;  // 布局按字号占位，不跟字体 advance 浮动
     }
 
     float contentW = (th ? tb.w : 0.f) + (gh ? iconW : 0.f);
     if (th && gh) contentW += (std::max)(gap_, 8.f);
     float x = rect_.x + (rect_.w - contentW - ContentInsetRight()) * 0.5f;
-    if (x < rect_.x + padH_) x = rect_.x + padH_;   // 挤到放不下时贴左，别顶出边界
+    if (x < rect_.x + padH_) x = rect_.x + padH_;  // 挤到放不下时贴左，别顶出边界
     if (x + contentW > rect_.x + rect_.w - padH_) x = rect_.x + rect_.w - padH_ - contentW;
     if (x < rect_.x + 2.f) x = rect_.x + 2.f;
     if (gh) {
@@ -213,4 +201,4 @@ void Button::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
     }
 }
 
-} // namespace xgui
+}

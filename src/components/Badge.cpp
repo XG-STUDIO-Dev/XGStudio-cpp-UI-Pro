@@ -44,7 +44,6 @@ void Badge::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
     (void)style;
     if (rect_.Empty()) return;
 
-    // 圆点永远是正圆；计数徽标是窄圆角矩形（不再是胶囊）
     float radius = dot_ ? (std::min)(rect_.w, rect_.h) * 0.5f
                         : EffectiveRadius(radius_, rect_.w, rect_.h);
     dl.FillRound(rect_, radius, bg_);
@@ -55,4 +54,4 @@ void Badge::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) 
     dl.Text(h, Rect(rect_.x, detail::CenterY(rect_, b.h), rect_.w, b.h), fg_);
 }
 
-} // namespace xgui
+}

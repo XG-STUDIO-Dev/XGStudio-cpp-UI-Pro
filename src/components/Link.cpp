@@ -76,17 +76,15 @@ void Link::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot&) {
     Rect box(x, cy - b.h * 0.5f, b.w, b.h);
     dl.Text(h, box, c);
 
-    // 下划线：悬停从左往右长出来；键盘焦点直接给一条满宽的线
     if (!dis && hovT > 0.01f) {
         float w = foc ? b.w : b.w * hovT;
         float y = std::floor(box.y + box.h - 1.f) + 0.5f;
         dl.Line(Point(box.x, y), Point(box.x + w, y), underline_, c);
     }
-    // 键盘焦点：整块一个细圆角描边（HyperlinkButton 的焦点是外框，不是文字线）
     if (foc) {
         dl.StrokeRound(rect_.Inflate(1.f), EffectiveRadius(radius_ + 1.f, rect_.w, rect_.h), 1.f,
                        focusRing_);
     }
 }
 
-} // namespace xgui
+}

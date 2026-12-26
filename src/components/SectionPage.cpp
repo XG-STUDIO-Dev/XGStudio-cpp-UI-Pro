@@ -21,8 +21,6 @@ void AttachDeep(Control* c, Theme* t) {
     for (Control* k : c->Children()) AttachDeep(k, t);
 }
 
-// 一节的外壳：标题、说明、内容三段竖排。标题与说明由它自己画，
-// 内容是一棵外部给的控件树，尺寸全由 Block 决定，内容只负责自量。
 class SectionBlock : public Control {
 public:
     SectionBlock() : Control("sectionblock") {
@@ -190,7 +188,7 @@ private:
     Control* pressedBody_ = nullptr;
 };
 
-} // namespace
+}
 
 SectionPage::SectionPage() : ScrollView() {
     stack_ = new VirtualStack();
@@ -230,8 +228,6 @@ void SectionPage::SetSections(std::vector<Entry> secs) {
     });
     stack_->SetEstimate(120.f);
 
-    // 宿主通常先 Arrange 再 SetSections，那一次内容高还是 0，列表被摆成了零高。
-    // 这里按真实节数重新量一次、重新摆一次，滚动条与视口才算得对。
     if (!rect_.Empty()) {
         stack_->Measure(Size{ rect_.w, 1e6f }, nullptr);
         const float ch = stack_->ContentHeight();
@@ -249,6 +245,4 @@ void SectionPage::ScrollToSection(int index) {
     if (stack_) stack_->ScrollToIndex(index);
 }
 
-} // namespace xgui
-
-
+}

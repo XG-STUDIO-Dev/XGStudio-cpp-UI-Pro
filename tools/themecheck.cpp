@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 主题层自检：三级级联、xml 覆盖、代码压制 xml、热重载、样式快照、高度过渡。
 
 #include "xgui/Control.h"
 #include "xgui/Style.h"
@@ -45,7 +43,6 @@ public:
 };
 
 int main() {
-    // 1. 预设层
     Theme theme;
     ApplyFluent2(theme);
     Check(std::fabs(theme.Number("card.radius", -1.f) - 4.f) < 1e-4f, "preset: card.radius = 4");
@@ -53,7 +50,6 @@ int main() {
     Check(std::fabs(theme.Number("radius.control", -1.f) - 2.f) < 1e-4f,
           "preset: radius.control = 2");
 
-    // 2. xml 覆盖预设（含分组嵌套、颜色、故意写坏一个 token）
     const std::string xml1 =
         "<?xml version=\"1.0\"?>\n"
         "<theme name=\"probe\">\n"
@@ -75,19 +71,17 @@ int main() {
     Check(!ok && err.find("broken.token") != std::string::npos,
           "bad token reported, good tokens still applied");
 
-    // 3. 代码声明压制 xml
     theme.SetNumber("button.radius", 3.0, Origin::Code);
     Check(std::fabs(theme.Number("button.radius", -1.f) - 3.f) < 1e-4f, "code beats xml: 3");
     Check(theme.OriginOf("button.radius") == Origin::Code, "origin is Code");
 
     std::string warnText;
     theme.SetWarnHandler([&](const std::string& s) { warnText += s + "\n"; });
-    theme.LoadXml(xml1, nullptr, true);   // 重新加载：xml 又写 button.radius=5
+    theme.LoadXml(xml1, nullptr, true);
     Check(std::fabs(theme.Number("button.radius", -1.f) - 3.f) < 1e-4f,
           "xml reload cannot override code");
     Check(warnText.find("button.radius") != std::string::npos, "warning emitted for shadowed token");
 
-    // 4. 文件加载与热重载
     const char* path = "theme-test.xml";
     WriteFile(path, "<theme>\n <token name=\"card.radius\" value=\"5\"/>\n"
                     " <token name=\"card.surface\" value=\"#FBFBFB\"/>\n</theme>\n");
@@ -116,7 +110,6 @@ int main() {
     StyleSnapshot btnStyle(&theme, "button", theme.Version());
     Check(std::fabs(btnStyle.Number("radius", -1.f) - 3.f) < 1e-4f, "snapshot: button.radius = 3");
 
-    // 6. 控件：样式懒重建 + 高度过渡
     Probe probe;
     probe.AttachTheme(&theme);
     probe.SetElevation(ElevationMap{ 0.f, 1.f, 0.f, 0.f, 0.f });
@@ -134,7 +127,6 @@ int main() {
     probe.SetStateBit(ControlState::Hovered, true);
     Check(std::fabs(probe.LevelTarget() - 1.f) < 1e-4f, "hover raises level target to 1");
     probe.TickAnimation(0.08f);
-    // 走的是减速曲线，80ms（t=0.5）时不该是 0.5，而是曲线值
     Check(std::fabs(probe.Level() - probe.ElevationEase().Eval(0.5f)) < 1e-3f,
           "half-way follows the easing curve");
     probe.TickAnimation(0.08f);
@@ -146,7 +138,6 @@ int main() {
     probe.SetStateBit(ControlState::Disabled, true);
     Check(std::fabs(probe.LevelTarget() - 0.f) < 1e-4f, "disabled has highest priority");
 
-    // 7. 空主题：核心不依赖任何预设包
     Theme bare;
     bare.SetNumber("anything", 2.0, Origin::Code);
     Check(std::fabs(bare.Number("anything", -1.f) - 2.f) < 1e-4f, "core works without any pack");

@@ -39,9 +39,8 @@ void Spinner::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style
     float r = (std::min)(rect_.w, rect_.h) * 0.5f - stroke_ * 0.5f;
     if (r <= 0.f) return;
 
-    // 一条真正的贝塞尔弧（渲染器里走路径几何 + 圆头），不再是 56 段折线
     if (track_.a > 0.f) dl.Arc(c, r, 0.f, 359.9f, stroke_, track_);
     dl.Arc(c, r, angle_, sweep_, stroke_, color_);
 }
 
-} // namespace xgui
+}

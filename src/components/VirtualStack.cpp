@@ -19,7 +19,7 @@ void AttachDeep(Control* c, Theme* t) {
     c->AttachTheme(t);
     for (Control* k : c->Children()) AttachDeep(k, t);
 }
-} // namespace
+}
 
 VirtualStack::VirtualStack() : Control("virtualstack") {
     A11y().role = "list";
@@ -28,7 +28,6 @@ VirtualStack::VirtualStack() : Control("virtualstack") {
 void VirtualStack::SetItemCount(int n) {
     count_ = (std::max)(0, n);
     InvalidateHeights();
-    // 现有实例全部作废（项数变了，index 语义也变了）
     for (Instance& in : instances_) {
         if (in.c) RemoveChild(in.c);
         in.index = -1;
@@ -122,7 +121,6 @@ void VirtualStack::Arrange(const Rect& r) {
         heights_.assign((size_t)count_, -1.f);
         RebuildPrefix();
     }
-    // 没有 Renderer，只能按缓存高度重排已有实例
     LayoutWindow(nullptr, false);
 }
 
@@ -155,7 +153,6 @@ Control* VirtualStack::EnsureItem(int index, float w, Renderer* renderer) {
     Control* c = TakeFromPool(kind);
     size_t slot = 0;
     if (c) {
-        // 从池里捞到一个旧实例：重新绑定数据
         for (size_t i = 0; i < instances_.size(); ++i) {
             if (instances_[i].c == c) { slot = i; break; }
         }
@@ -192,7 +189,6 @@ void VirtualStack::LayoutWindow(Renderer* renderer, bool) {
     lastFirst_ = first;
     lastLast_ = last;
 
-    // 先回收出界的
     for (auto it = live_.begin(); it != live_.end();) {
         if (it->first < first || it->first >= last) {
             ReturnToPool(it->second);
@@ -247,7 +243,7 @@ Control* VirtualStack::HitChild(const Point& p) const {
     Control* hit = nullptr;
     for (const auto& kv : live_) {
         Control* c = instances_[kv.second].c;
-        if (c && c->HitBounds().Contains(p)) hit = c;   // 后画的在上
+        if (c && c->HitBounds().Contains(p)) hit = c;  // 后画的在上
     }
     return hit;
 }
@@ -309,7 +305,7 @@ bool VirtualStack::Tick(float dt) {
     return moved;
 }
 
-bool VirtualStack::OnWheel(const Point& p, float delta) {    // item 里可能嵌着能滚的东西（比如一个子列表），先让它吃
+bool VirtualStack::OnWheel(const Point& p, float delta) {
     if (Control* c = HitChild(p)) return c->OnWheel(p, delta);
     return false;
 }
@@ -325,4 +321,4 @@ void VirtualStack::ScrollToIndex(int index) {
     }
 }
 
-} // namespace xgui
+}

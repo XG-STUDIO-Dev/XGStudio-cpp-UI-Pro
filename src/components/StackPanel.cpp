@@ -21,7 +21,7 @@ Size StackPanel::ChildMeasureAxis(Control* c, const Size& inner, Renderer* rende
 }
 
 Size StackPanel::MeasureCore(const Size& available, Renderer* renderer) {
-    float main = 0.f;   // 主轴累计
+    float main = 0.f;  // 主轴累计
     float cross = 0.f;  // 交叉轴最大值
     int n = 0;
     for (Control* c : Children()) {
@@ -40,9 +40,6 @@ Size StackPanel::MeasureCore(const Size& available, Renderer* renderer) {
     if (n > 1) main += gap_ * (float)(n - 1);
 
     if (orient_ == Orientation::Vertical) {
-        // 垂直：宽度撑满可用宽（列表项都是整行），高度按内容。
-        // "可用宽"是 1e6 的时候（Grid / Viewbox 量内容的第一遍）不能原样还回去，
-        // 那不是"撑满"而是"内容有一百万宽"，整块会被撑爆、缩放算出来是 0。
         const bool unbounded = available.w >= 1e5f;
         const float w = (!unbounded && available.w > 0.f) ? available.w : cross;
         return Size{ w, main };
@@ -64,7 +61,6 @@ void StackPanel::ArrangeCore(const Rect& inner) {
             mainPos += h + gap_;
         } else {
             const float w = fit != fixedMain_.end() ? fit->second : (std::max)(0.f, s.w);
-            // 交叉轴不硬撑：行高由最高的子控件决定，矮的（分隔线）自己居中或贴顶
             const float ch = (std::min)((std::max)(s.h, 0.f), inner.h);
             const float cy = crossCenter_.count(c) ? inner.y + (inner.h - ch) * 0.5f : inner.y;
             c->Arrange(Rect(mainPos, cy, w, ch));
@@ -82,4 +78,4 @@ void StackPanel::PaintCore(Renderer& renderer, DrawList& dl, const StyleSnapshot
                    style.ColorOf("stroke.subtle", Color::Hex(0xFFE0E0E0)));
 }
 
-} // namespace xgui
+}

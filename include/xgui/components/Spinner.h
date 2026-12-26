@@ -1,7 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// Spinner：转动的一道弧。用折线拼弧，避免为此引入路径几何缓存。
 
 #pragma once
 
@@ -30,4 +28,4 @@ private:
     Color color_, track_;
 };
 
-} // namespace xgui
+}

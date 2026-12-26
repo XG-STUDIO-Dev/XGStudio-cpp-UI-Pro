@@ -1,15 +1,5 @@
 // Copyright 2026 XGstudio
 // SPDX-License-Identifier: Apache-2.0
-//
-// 渲染重构的垂直切片：完全绕开 Direct2D，只用 D3D11 + HLSL + DirectWrite。
-//
-// 证明三件事：
-//   1. 圆角矩形 / 1px 描边 / 圆 / 线 全部用 SDF 在 pixel shader 里算，天然抗锯齿；
-//   2. 文本用 IDWriteTextLayout 排好，再用 IDWriteGlyphRunAnalysis 把字形烘进图集，
-//      以 quad 形式混进同一批 draw——DirectWrite 只管排版，不管像素；
-//   3. 整屏所有形状 + 所有字形 = 1 次 DrawInstanced。
-//
-// 不创建窗口，离屏画完读回像素存 PNG，顺带打帧时间。
 
 #include <windows.h>
 #include <d3d11.h>
@@ -40,15 +30,11 @@ const int kW = 1084;
 const int kH = 792;
 const float kDpi = 96.f;
 
-// ---------------------------------------------------------------------------
-// 实例：一个 quad = 一个形状或一个字形
-//   64 字节，StructuredBuffer 里一行
-// ---------------------------------------------------------------------------
 struct Inst {
-    float rect[4];    // x, y, w, h（DIP == px，96 DPI）
-    float params[4];  // radius, strokeW, opacity, kind
-    float color[4];   // 预乘 alpha
-    float uv[4];      // 图集 u0,v0,u1,v1（形状用不到）
+    float rect[4];
+    float params[4];
+    float color[4];  // 预乘 alpha
+    float uv[4];  // 图集 u0,v0,u1,v1（形状用不到）
 };
 static_assert(sizeof(Inst) == 64, "instance must be 64 bytes");
 
@@ -62,9 +48,6 @@ struct Color {
 
 enum Kind : int { kFill = 0, kStroke = 1, kShadow = 2, kGlyph = 3 };
 
-// ---------------------------------------------------------------------------
-// 着色器
-// ---------------------------------------------------------------------------
 const char* kHlsl = R"(
 cbuffer CB : register(b0) {
     float2 viewport;
@@ -144,9 +127,6 @@ float4 PSMain(VSOut i) : SV_Target {
 }
 )";
 
-// ---------------------------------------------------------------------------
-// 文本：收集 glyph run，烘图集
-// ---------------------------------------------------------------------------
 struct RunCopy {
     ComPtr<IDWriteFontFace> face;
     float emSize = 0.f;
@@ -224,16 +204,12 @@ private:
     LONG ref_ = 1;
 };
 
-// 图集里的一条字形
 struct GlyphEntry {
-    int ax = 0, ay = 0;   // 图集内的像素位置
-    int tw = 0, th = 0;   // 位图宽高（ClearType 下 tw 是 3 倍子像素宽）
-    int bearingX = 0, bearingY = 0;   // 相对 baseline origin 的左上角
+    int ax = 0, ay = 0;  // 图集内的像素位置
+    int tw = 0, th = 0;
+    int bearingX = 0, bearingY = 0;  // 相对 baseline origin 的左上角
 };
 
-// ---------------------------------------------------------------------------
-// 图集：单页 R8，shelf packing
-// ---------------------------------------------------------------------------
 class GlyphAtlas {
 public:
     bool Init(int w, int h) {
@@ -246,10 +222,9 @@ public:
         return true;
     }
 
-    // 返回是否还有空间
     bool Insert(const std::vector<uint8_t>& gray, int gw, int gh, GlyphEntry* out) {
         if (gw <= 0 || gh <= 0) return true;
-        if (penX_ + gw > w_) {              // 换一行
+        if (penX_ + gw > w_) {  // 换一行
             shelfY_ += shelfH_;
             shelfH_ = 0;
             penX_ = 0;
@@ -261,7 +236,7 @@ public:
         out->ay = shelfY_;
         out->tw = gw;
         out->th = gh;
-        penX_ += gw + 1;                     // 1px 间隙，避免线性采样串色
+        penX_ += gw + 1;  // 1px 间隙，避免线性采样串色
         shelfH_ = (std::max)(shelfH_, gh);
         return true;
     }
@@ -277,9 +252,6 @@ private:
     std::vector<uint8_t> data_;
 };
 
-// ---------------------------------------------------------------------------
-// 场景构建
-// ---------------------------------------------------------------------------
 struct Builder {
     std::vector<Inst> list;
 
@@ -305,12 +277,11 @@ struct Builder {
     }
 };
 
-} // namespace
+}
 
 int wmain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-    // ---- 设备 ----
     D3D11_CREATE_DEVICE_FLAG flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
     D3D_FEATURE_LEVEL fl[] = { D3D_FEATURE_LEVEL_11_0 };
     ComPtr<ID3D11Device> dev;
@@ -327,7 +298,6 @@ int wmain() {
         printf("using WARP\n");
     }
 
-    // ---- 离屏渲染目标 ----
     D3D11_TEXTURE2D_DESC td{};
     td.Width = kW; td.Height = kH; td.MipLevels = 1; td.ArraySize = 1;
     td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
@@ -339,13 +309,11 @@ int wmain() {
     ComPtr<ID3D11RenderTargetView> rtv;
     if (FAILED(dev->CreateRenderTargetView(rtTex.Get(), nullptr, &rtv))) return 2;
 
-    // ---- DirectWrite ----
     ComPtr<IDWriteFactory> dw;
     if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                    (IUnknown**)dw.GetAddressOf())))
         return 3;
 
-    // ---- 编译着色器 ----
     ComPtr<ID3DBlob> vsBlob, psBlob, err;
     UINT cf = D3DCOMPILE_OPTIMIZATION_LEVEL3;
     if (FAILED(D3DCompile(kHlsl, strlen(kHlsl), "slice", nullptr, nullptr, "VSMain", "vs_5_0", cf,
@@ -363,7 +331,7 @@ int wmain() {
     dev->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &vs);
     dev->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &ps);
 
-    ComPtr<ID3D11InputLayout> layout;   // 全程序生成顶点，不用输入布局
+    ComPtr<ID3D11InputLayout> layout;  // 全程序生成顶点，不用输入布局
     ComPtr<ID3D11SamplerState> smp;
     {
         D3D11_SAMPLER_DESC sd{};
@@ -383,7 +351,6 @@ int wmain() {
         dev->CreateRasterizerState(&rd, &rs);
     }
 
-    // 预乘 alpha 混合，一次建好
     ComPtr<ID3D11BlendState> bs;
     {
         D3D11_BLEND_DESC bd{};
@@ -398,7 +365,6 @@ int wmain() {
         dev->CreateBlendState(&bd, &bs);
     }
 
-    // ---- 字形图集：先收集整份场景里要用的字 ----
     GlyphAtlas atlas;
     atlas.Init(1024, 1024);
     std::unordered_map<uint64_t, GlyphEntry> glyphs;
@@ -408,8 +374,8 @@ int wmain() {
         std::wstring family;
         float size;
         int weight;
-        float x, y, w, h;   // 目标矩形
-        bool centered;      // true = 在这块矩形里居中
+        float x, y, w, h;  // 目标矩形
+        bool centered;  // true = 在这块矩形里居中
         Color color;
     };
 
@@ -423,7 +389,6 @@ int wmain() {
     const Color kInk2 = Color::Hex(0x616161);
     const Color kAccent = Color::Hex(0x0F6CBD);
 
-    // 背景
     b.Shape(0, 0, (float)kW, (float)kH, 0.f, kBg);
     // 卡片（右侧和下侧故意溢出）
     const float cx = 240.f, cy = 40.f;
@@ -432,13 +397,11 @@ int wmain() {
     b.Shape(cx, cy, cw, ch, 8.f, kCard);
     b.Shape(cx, cy, cw, ch, 8.f, kStrokeC, kStroke, 1.f);
 
-    // 标题与副标题
     jobs.push_back({ L"Direct3D 11 渲染切片", L"Microsoft YaHei UI", 28.f, 600, 268.f, 66.f,
                      700.f, 40.f, false, kInk });
     jobs.push_back({ L"SDF 形状 + DirectWrite 字形图集 + 单次 DrawInstanced",
                      L"Microsoft YaHei UI", 14.f, 400, 268.f, 112.f, 700.f, 22.f, false, kInk2 });
 
-    // 按钮
     const float by = 168.f;
     b.Shape(268.f, by, 112.f, 32.f, 4.f, kAccent);
     b.Shape(392.f, by, 112.f, 32.f, 4.f, Color::Hex(0xFFFFFF));
@@ -448,13 +411,11 @@ int wmain() {
     jobs.push_back({ L"取消", L"Microsoft YaHei UI", 14.f, 400, 392.f, by, 112.f, 32.f, true,
                      kInk });
 
-    // 正文
     jobs.push_back({ L"这一行文字是离屏烘进图集的字形，不是 DrawText。",
                      L"Microsoft YaHei UI", 14.f, 400, 268.f, 224.f, 700.f, 22.f, false, kInk });
     jobs.push_back({ L"English glyphs render through the same atlas: AVATAR WAVE Typography.",
                      L"Microsoft YaHei UI", 14.f, 400, 268.f, 252.f, 700.f, 22.f, false, kInk2 });
 
-    // ---- 把文字排出来并烘字形 ----
     int atlasFail = 0;
     int glyphCount = 0;
     for (const auto& job : jobs) {
@@ -491,7 +452,6 @@ int wmain() {
             float penX = run.baselineX;
             for (UINT32 i = 0; i < run.indices.size(); ++i) {
                 const UINT16 gi = run.indices[i];
-                // key：字体指针 + 字号 + 字重 + 字形号
                 uint64_t key = ((uint64_t)(uintptr_t)run.face.Get() >> 4) * 1315423911ull;
                 key ^= (uint64_t)(int)(run.emSize * 64.f) << 40;
                 key ^= (uint64_t)gi * 0x9E3779B1ull;
@@ -544,7 +504,7 @@ int wmain() {
                     const int tw = rc.right - rc.left, th = rc.bottom - rc.top;
                     if (glyphCount < 3) printf("gi=%u bounds=%ld,%ld-%ld,%ld (%dx%d)\n", gi,
                                                rc.left, rc.top, rc.right, rc.bottom, tw, th);
-                    if (tw <= 0 || th <= 0) {   // 空格
+                    if (tw <= 0 || th <= 0) {  // 空格
                         penX += run.advances[i];
                         continue;
                     }
@@ -569,10 +529,9 @@ int wmain() {
                     ++glyphCount;
                 }
 
-                // 落位：baseline 推进 + 字形偏移 + 位图 bearing
                 const float ox = penX + run.offsets[i].advanceOffset;
                 const float oy = run.baselineY - run.offsets[i].ascenderOffset;
-                const float gw = (float)ge.tw;   // bounds 给的就是物理宽度
+                const float gw = (float)ge.tw;  // bounds 给的就是物理宽度
                 if (ge.tw > 0) {
                     // 图集里的字形是按整像素烘的，落位也吸到整像素，
                     // 否则线性采样会把笔画边缘摊虚
@@ -591,7 +550,6 @@ int wmain() {
 
     printf("glyphs baked=%d atlasFail=%d instances=%zu\n", glyphCount, atlasFail, b.list.size());
 
-    // ---- 图集上传 ----
     ComPtr<ID3D11Texture2D> atlasTex;
     {
         D3D11_TEXTURE2D_DESC ad{};
@@ -608,7 +566,6 @@ int wmain() {
     ComPtr<ID3D11ShaderResourceView> atlasSRV;
     dev->CreateShaderResourceView(atlasTex.Get(), nullptr, &atlasSRV);
 
-    // ---- 实例缓冲 ----
     const UINT instCount = (UINT)b.list.size();
     D3D11_BUFFER_DESC ibd{};
     ibd.ByteWidth = instCount * sizeof(Inst);
@@ -631,7 +588,6 @@ int wmain() {
         dev->CreateShaderResourceView(ib.Get(), &sd, &ibSRV);
     }
 
-    // ---- 常量缓冲 ----
     struct CB {
         float viewport[2];
         float pad[2];
@@ -644,7 +600,6 @@ int wmain() {
     ComPtr<ID3D11Buffer> cbuf;
     dev->CreateBuffer(&cbd, nullptr, &cbuf);
 
-    // ---- 画 ----
     const float clear[4] = { 0.f, 0.f, 0.f, 0.f };
     D3D11_VIEWPORT vp{ 0.f, 0.f, (float)kW, (float)kH, 0.f, 1.f };
 
@@ -671,12 +626,11 @@ int wmain() {
         ctx->PSSetSamplers(0, 1, smp.GetAddressOf());
         const float ones[4] = { 1, 1, 1, 1 };
         ctx->OMSetBlendState(bs.Get(), ones, 0xFFFFFFFF);
-        // 一个 draw call 画完全部
         ctx->DrawInstanced(4, instCount, 0, 0);
         ctx->Flush();
     };
 
-    frame();   // 预热
+    frame();  // 预热
 
     const int kFrames = 100;
     auto t0 = std::chrono::high_resolution_clock::now();
@@ -685,7 +639,6 @@ int wmain() {
     const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count() / kFrames;
     printf("draw: %.3f ms/frame  (instances=%u, draw calls=1)\n", ms, instCount);
 
-    // ---- 读回 ----
     D3D11_TEXTURE2D_DESC sd2 = td;
     sd2.Usage = D3D11_USAGE_STAGING;
     sd2.BindFlags = 0;
@@ -702,7 +655,6 @@ int wmain() {
                     (size_t)kW * 4);
     ctx->Unmap(stage.Get(), 0);
 
-    // ---- 存 PNG ----
     {
         ComPtr<IWICImagingFactory> wic;
         CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,

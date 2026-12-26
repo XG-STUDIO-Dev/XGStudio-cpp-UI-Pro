@@ -8,9 +8,8 @@
 namespace xgui {
 
 namespace {
-// key 层固定 1px blur（sigma 0.5~1 之间取 1 保证细节不丢），只负责勾边
 constexpr float kKeySigma = 1.f;
-} // namespace
+}
 
 float SurfaceLuminance(const Color& c) {
     return 255.f * (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b);
@@ -22,16 +21,13 @@ float ShadowOpacityKey(float luminance) {
 }
 
 float ShadowOpacityAmbient(float luminance) {
-    // shadow2 = Round(34 - 0.09 * L)
     return Clampf(std::round(34.f - 0.09f * luminance) / 100.f, 0.04f, 0.60f);
 }
 
 ShadowSpec Elevation(float n, bool dark) {
     bool high = n >= 28.f;
 
-    // 低海拔：浅色 key 14%、深色 28%；高海拔：浅色 24%、深色 28%
     float keyAlpha = dark ? 0.28f : (high ? 0.24f : 0.14f);
-    // 环境光：低海拔 14%，高海拔 20%（深浅一致）
     float ambAlpha = high ? 0.20f : 0.14f;
 
     ShadowSpec s;
@@ -44,7 +40,6 @@ ShadowSpec Elevation(float n, bool dark) {
 ShadowSpec ElevationOnSurface(float n, const Color& surface, bool dark) {
     bool high = n >= 28.f;
     if (dark) {
-        // 深色界面上彩色表面本来就亮，按规范照样给 28% / 20%
         ShadowSpec s;
         s.count = 2;
         s.layers[0] = ShadowLayer{ kKeySigma, 0.f, 0.f, Color::Black(0.28f) };
@@ -62,4 +57,4 @@ ShadowSpec ElevationOnSurface(float n, const Color& surface, bool dark) {
     return s;
 }
 
-} // namespace xgui
+}
