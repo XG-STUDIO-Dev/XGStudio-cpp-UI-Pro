@@ -171,8 +171,12 @@ void PopupHost::CloseAllAnimated() {
 void PopupHost::Detach(Popup* p) {
     for (size_t i = 0; i < stack_.size(); ++i) {
         if (stack_[i] != p) continue;
+        // 析构直接摘栈时场景纹理上还留着旧浮层像素，必须把原位纳入脏区
+        Rect gone = p->Bounds().Inflate(40.f);
+        if (p->Modal() || p->Scrim().a > 0.f) gone = gone.Union(client_);
         stack_.erase(stack_.begin() + static_cast<std::ptrdiff_t>(i));
         p->open_ = false;
+        if (invalidate_) invalidate_(gone);
         return;
     }
 }

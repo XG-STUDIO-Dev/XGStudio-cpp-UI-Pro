@@ -114,6 +114,7 @@ void MenuBar::OpenItem(int i) {
     menu_->SetGap(2.f);
     menu_->SetOnClosed([this] {
         open_ = -1;
+        hot_ = -1;
         SetStateBit(ControlState::Expanded, false);
         Invalidate();
     });
@@ -130,6 +131,7 @@ void MenuBar::CloseMenu() {
     menu_->Close();
     menu_.reset();
     open_ = -1;
+    hot_ = -1;
     SetStateBit(ControlState::Expanded, false);
     Invalidate();
 }
