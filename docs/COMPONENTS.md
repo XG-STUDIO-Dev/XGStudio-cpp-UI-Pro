@@ -57,19 +57,22 @@ ComboBox（下拉列表）、MenuFlyout（`Menu`）、Flyout/Popup（`Popover`�
 贴上/下/左/右四种贴法、越界自动翻面、可跟随锚点宽度、可限高、模态遮罩、点外部关闭、
 Esc 关闭、键盘不外泄、从 owner 继承 theme。阴影走 `Popup::PaintCard()` 自绘 8 层投影。
 
-已知欠账：`dl.Shadow()` 的 D2D 效果链路实测画不出来（原因未定位），现用近似投影替代。
+当前阴影由 D3D11/HLSL 渲染核心中的 SDF 实例管线绘制，浮层使用多层圆角 SDF
+投影，不依赖 Direct2D 的 Shadow effect。
 
 ## D. 结构与导航（8）
 
-Expander（`Accordion`）、BreadcrumbBar、PagerControl、PipsPager、SelectorBar、TabView、NavigationView、TreeView。
+Expander（`Accordion`）、BreadcrumbBar、PagerControl、PipsPager、SelectorBar、TabView、TreeView；
+NavigationView 仍为部分实现。
 
 其中 `Nav`（2026-12-04 已做）不是 WinUI 的 NavigationView，而是给画廊自己用的左导航条：
 竖排条目 + 选中项浅蓝底 + 3px accent 竖条，宽度由宿主给死。NavigationView 的折叠、Top/Bottom 模式、
-Settings 入口仍然按 C/D 批排期。
+Settings 入口仍然按 C/D 批排期。`TreeView` 已有扁平节点模型、展开折叠、缩进、
+可视区绘制和基础选择。
 
 ## E. 列表与滚动（3）
 
-ListView、GridView（共用 `List` 的虚拟化）、ScrollView（滚动容器 + 滚动条）。
+ListView、GridView（固定单元格与行级实例复用）、ScrollView（滚动容器 + 滚动条）。
 
 ## F. 重型 / 延后
 

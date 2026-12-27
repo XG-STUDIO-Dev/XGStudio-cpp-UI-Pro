@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(XGStudio-cpp-UI-Pro VERSION 0.1.0 LANGUAGES CXX)
 
+include(CTest)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 # XGStudio-cpp-UI-Pro —— D3D11 + HLSL + DirectWrite 自绘控件库（Fluent 2 预设）
 #
 # 选项：
@@ -70,6 +74,8 @@ set(XGUI_SOURCES
     src/components/ScrollView.cpp
     src/components/VirtualList.cpp
     src/components/VirtualStack.cpp
+    src/components/GridView.cpp
+    src/components/TreeView.cpp
     src/components/StackPanel.cpp
     src/components/Panels.cpp
     src/components/Expander.cpp
@@ -117,9 +123,11 @@ target_link_libraries(xgui PUBLIC d3d11 dxgi dxguid dwrite dcomp dwmapi windowsc
 # ---- 设计语言预设包：与核心平级，可整包不链接 ----
 add_library(xguifluent2 STATIC packs/fluent2/Pack.cpp)
 add_library(XGUI::fluent2 ALIAS xguifluent2)
+set_target_properties(xguifluent2 PROPERTIES EXPORT_NAME fluent2)
 target_link_libraries(xguifluent2 PUBLIC XGUI::xgui)
 target_include_directories(xguifluent2 PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_definitions(xguifluent2 PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(xguifluent2 PRIVATE /utf-8 /W3 /permissive-)
 
@@ -195,6 +203,18 @@ add_executable(XGUISectionProbe tools/sectionprobe.cpp)
 target_link_libraries(XGUISectionProbe PRIVATE XGUI::xgui XGUI::fluent2)
 target_compile_options(XGUISectionProbe PRIVATE /utf-8 /W3 /permissive-)
 
+# GridView 自检：固定网格单元、行级可视区和实例复用
+add_executable(XGUIGridViewCheck tools/gridviewcheck.cpp)
+target_link_libraries(XGUIGridViewCheck PRIVATE XGUI::xgui XGUI::fluent2)
+target_compile_definitions(XGUIGridViewCheck PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_options(XGUIGridViewCheck PRIVATE /utf-8 /W3 /permissive-)
+
+# TreeView 自检：树结构、展开折叠、缩进、选择和键盘导航
+add_executable(XGUITreeViewCheck tools/treeviewcheck.cpp)
+target_link_libraries(XGUITreeViewCheck PRIVATE XGUI::xgui XGUI::fluent2)
+target_compile_definitions(XGUITreeViewCheck PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_options(XGUITreeViewCheck PRIVATE /utf-8 /W3 /permissive-)
+
 # 布局自检：Panel / StackPanel / Grid / WrapPanel / Canvas 的数值断言
 add_executable(XGUILayoutCheck tools/layoutcheck.cpp)
 target_link_libraries(XGUILayoutCheck PRIVATE XGUI::xgui XGUI::fluent2)
@@ -225,6 +245,51 @@ add_executable(XGUICoreTest tools/coretest/coretest.cpp src/d3d/RenderCore.cpp)
 target_include_directories(XGUICoreTest PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(XGUICoreTest PRIVATE d2d1 d3d11 dxgi dxguid dwrite dcomp windowscodecs)
+target_link_libraries(XGUICoreTest PRIVATE d3d11 dxgi dxguid dwrite dcomp windowscodecs)
 target_compile_definitions(XGUICoreTest PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(XGUICoreTest PRIVATE /utf-8 /W3 /permissive-)
+
+if (BUILD_TESTING)
+    add_test(NAME XGUI.DamageCheck COMMAND XGUIDamageCheck)
+    add_test(NAME XGUI.ThemeCheck COMMAND XGUIThemeCheck)
+    add_test(NAME XGUI.SectionProbe COMMAND XGUISectionProbe)
+    add_test(NAME XGUI.GridViewCheck COMMAND XGUIGridViewCheck)
+    add_test(NAME XGUI.TreeViewCheck COMMAND XGUITreeViewCheck)
+    add_test(NAME XGUI.LayoutCheck COMMAND XGUILayoutCheck)
+    add_test(NAME XGUI.StructureCheck COMMAND XGUIStructureCheck)
+    add_test(NAME XGUI.ButtonProbe COMMAND XGUIBtnProbe)
+    add_test(NAME XGUI.Slice COMMAND XGUISlice)
+    add_test(NAME XGUI.CoreTest COMMAND XGUICoreTest)
+    add_test(NAME XGUI.Accent COMMAND XGUIAccent "#0F6CBD")
+    if (TARGET XGUIRenderCheck)
+        add_test(NAME XGUI.RenderCheck COMMAND XGUIRenderCheck)
+    endif()
+endif()
+
+set(XGUI_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/XGUI")
+
+install(TARGETS xgui xguifluent2
+    EXPORT XGUITargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+configure_package_config_file(
+    cmake/XGUIConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/XGUIConfig.cmake"
+    INSTALL_DESTINATION ${XGUI_INSTALL_CMAKEDIR})
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/XGUIConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion)
+
+install(EXPORT XGUITargets
+    FILE XGUITargets.cmake
+    NAMESPACE XGUI::
+    DESTINATION ${XGUI_INSTALL_CMAKEDIR})
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/XGUIConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/XGUIConfigVersion.cmake"
+    DESTINATION ${XGUI_INSTALL_CMAKEDIR})

@@ -369,6 +369,18 @@ void ApplyFluent2(Theme& theme) {
     theme.SetNumber("nav.font.size", 14.0, P);
     theme.SetNumber("nav.font.line", 20.0, P);
 
+    theme.SetColor("tree.item.hover", Color::Hex(0x0F000000), P);
+    theme.SetColor("tree.item.selected", Color::Hex(0x14000000), P);
+    theme.SetColor("tree.item.fg", Color::Hex(0xFF1B1B1B), P);
+    theme.SetColor("tree.item.fg.disabled", Color::Hex(0xFFBDBDBD), P);
+    theme.SetColor("tree.chevron", Color::Hex(0xFF5C5C5C), P);
+    theme.SetColor("tree.guide", Color::Hex(0x28000000), P);
+    theme.SetColor("tree.drag", Color::Hex(0xFF0F6CBD), P);
+    theme.SetNumber("tree.item.height", 36.0, P);
+    theme.SetNumber("tree.indent", 20.0, P);
+    theme.SetNumber("tree.font.size", 14.0, P);
+    theme.SetNumber("tree.font.weight", 400.0, P);
+
     theme.SetColor("popup.bg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("popup.bg.dark", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("popup.stroke", Color::Hex(0x14000000), P);
@@ -750,6 +762,14 @@ void ApplyFluent2Dark(Theme& theme) {
     theme.SetColor("nav.item.fg", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("nav.item.fg.selected", Color::Hex(0xFFFFFFFF), P);
     theme.SetColor("nav.accent", Color::Hex(0xFF60CDFF), P);
+
+    theme.SetColor("tree.item.hover", Color::Hex(0x14FFFFFF), P);
+    theme.SetColor("tree.item.selected", Color::Hex(0x1FFFFFFF), P);
+    theme.SetColor("tree.item.fg", Color::Hex(0xFFFFFFFF), P);
+    theme.SetColor("tree.item.fg.disabled", Color::Hex(0xFF5C5C5C), P);
+    theme.SetColor("tree.chevron", Color::Hex(0xFFADADAD), P);
+    theme.SetColor("tree.guide", Color::Hex(0x28FFFFFF), P);
+    theme.SetColor("tree.drag", Color::Hex(0xFF60CDFF), P);
 
     theme.SetColor("popup.bg", Color::Hex(0xFF2B2B2B), P);
     theme.SetColor("popup.stroke", Color::Hex(0x1FFFFFFF), P);

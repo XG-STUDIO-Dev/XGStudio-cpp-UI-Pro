@@ -1,6 +1,6 @@
 # XGStudio-cpp-UI-Pro · 计划总览
 
-> 目标：把 WinUI Gallery 那一整套控件在自绘 Direct2D 1.1 上做到"看得过去 -> 用起来对
+> 目标：把 WinUI Gallery 那一整套控件在自绘 Direct3D 11 + HLSL 管线上做到"看得过去 -> 用起来对
 > -> 观感经得起放大"。
 
 ## 文件索引
@@ -24,7 +24,7 @@
 | 能力 | 位置 | 说明 |
 | --- | --- | --- |
 | 绘制命令层 | `DrawList` | FillRect / FillRound / StrokeRound / Shadow / Text / Line / Circle / PushClip(Round) / PushLayer / PushTransform / PushTranslate / PushRotate / Underline / Bitmap |
-| 渲染器 | `Renderer` | D2D 1.1 + DComp，脏区重绘、阴影位图预烘、圆角几何缓存、变换栈 |
+| 渲染器 | `Renderer` / `RenderCore` | D3D11 + HLSL + DComp，脏区重绘、SDF 实例批处理、字形图集、变换栈 |
 | 主题 / 令牌 | `Theme` / `packs/fluent2` | Fluent 2 token，可换主题、可派生强调色 |
 | 动效 | `Motion` / `Easing` | `CubicBezier` 真解，Fluent 曲线族已就位；浮层可单独设时长与曲线 |
 | 浮层 | `Popup` / `PopupHost` | 锚点定位、翻转、覆盖式、滑入/绕中线展开、点击外关闭、Esc、滚轮转发、退场动画 |

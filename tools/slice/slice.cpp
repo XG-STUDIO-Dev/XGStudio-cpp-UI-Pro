@@ -489,7 +489,7 @@ int wmain() {
                     }
                     if (FAILED(hga)) {
                         if (glyphCount < 4)
-                            printf("GA fail hr=0x%08lX gi=%u em=%.2f adv=%.3f n=%u gc=%u\n",
+                            printf("GA fail hr=0x%08lX gi=%u em=%.2f adv=%.3f n=%zu gc=%u\n",
                                    (unsigned long)hga, gi, run.emSize, run.advances[i],
                                    run.indices.size(), run.face ? run.face->GetGlyphCount() : 0u);
                         penX += run.advances[i];

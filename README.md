@@ -32,7 +32,7 @@ ComboBox / Menu 采用贴附式浮层。
 | 输入与字段 | Checkbox / Radio / Switch / Slider / Input / PasswordBox / NumberBox / AutoSuggestBox / ComboBox |
 | 选择与浮层 | ComboBox / Menu / MenuBar / Popover / Dialog / ToolTip / MessageBar / CommandBarFlyout / ColorPicker / DatePicker / TimePicker / ColorFlyout / CalendarFlyout / TimeFlyout |
 | 导航与结构 | TitleBar / AppWindowTitleBar / Nav / TabView / SelectorBar / BreadcrumbBar / Expander / PagerControl / PipsPager / ProgressBar / ProgressRing |
-| 滚动与虚拟化 | ScrollView / VirtualList / **VirtualStack**（任意控件树虚拟化）/ **SectionPage**（整页即虚拟列表） |
+| 滚动与虚拟化 | ScrollView / VirtualList / **GridView**（网格虚拟化）/ **TreeView**（树节点虚拟化）/ **VirtualStack**（任意控件树虚拟化）/ **SectionPage**（整页即虚拟列表） |
 | 布局 | **Panel** 父子布局地基 + StackPanel / Grid（Pixel / Auto / Star + 跨行跨列）/ WrapPanel / Canvas / Viewbox / MasonryPanel / FlexPanel |
 | 材质 | Mica / MicaAlt 烘焙 + Acrylic 快照，深浅两套，SDF 自绘阴影 |
 
@@ -42,9 +42,27 @@ ComboBox / Menu 采用贴附式浮层。
 不需要 vcpkg，全部是系统库（`d3d11 dxgi dxguid dwrite dcomp dwmapi windowscodecs imm32`）。
 
 ```powershell
+cmake --preset vs2022-release
+cmake --build --preset vs2022-release
+ctest --preset vs2022-release
+```
+
+也可以使用 Ninja。使用 Ninja 时，建议从 Visual Studio 的 Developer PowerShell
+启动命令行，确保 Windows SDK 的系统库路径已经载入：
+
+```powershell
 cmake -S . -B .build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build .build
 ```
+
+安装库和 Fluent 2 预设包：
+
+```powershell
+cmake --install .build-vs-release --config Release --prefix .\package
+```
+
+安装后可以通过 `find_package(XGUI CONFIG REQUIRED)` 使用
+`XGUI::xgui` 和 `XGUI::fluent2`。
 
 产物：
 
@@ -165,6 +183,8 @@ docs/                    设计文档、计划、截图
 | `XGUIDamageCheck` | 40 帧逐帧比对"局部重绘"与"整帧重绘"，逐像素必须一致 |
 | `XGUIThemeCheck` | 35 项断言：级联优先级、xml 覆盖、代码压制告警、热重载、坏 token 隔离、深色块 |
 | `XGUISectionProbe` | 离屏 40 段，验证虚拟化实例数恒定、锚点换算正确 |
+| `XGUIGridViewCheck` | 离屏验证网格列数、行布局、滚动可见区和单元实例复用 |
+| `XGUITreeViewCheck` | 离屏验证树层级、展开折叠、选择、多选和键盘导航 |
 | `XGUILayoutCheck` | 84 条布局断言：StackPanel / Grid 轨道与跨列 / WrapPanel 换行 / Canvas 原点 / Flex 居中·grow·换行 / Masonry 最矮列 / 嵌套坐标 |
 | `XGUIStructureCheck` | 89 条结构断言：Expander 折叠 / 展开与顶开兄弟、BreadcrumbBar 折叠不越界、SelectorBar 胶囊落位与等宽、禁用不接指针 |
 | `XGUIBtnProbe` | 14 项按钮观感断言：高 / 宽 / 被挤窄 / 极窄 / 大字号四种不合常规尺寸，并出 PNG |
@@ -196,8 +216,10 @@ $env:XGUI_SHOT_BENCH_FILE='.build\bench.txt'
   VariableSizedWrapGrid 还没有；Flex 只有 grow 没有 shrink，Grid 的 auto 与星混合时是近似分摊。
   子控件也没有通用的对齐属性，只有 Grid 的 `SetCellStretch` 和 Flex 的 `SetAlign`。
 - **无障碍只有元数据**（role / name / value / state / rect），UIA Provider 还没接。
-- **TreeView / GridView / FlipView / CommandBar 未做**；导航类有 Nav、MenuBar、SelectorBar、
-  TabView，但不是 WinUI NavigationView 的全量。
+- **FlipView / CommandBar 未做**；TreeView 已有树节点、展开折叠、缩进、虚拟化、键盘导航和基础多选，
+  还缺拖拽排序；GridView 已有固定单元格、行级虚拟化、键盘导航和基础多选，也还缺拖拽排序；
+  导航类有 Nav、MenuBar、SelectorBar、TabView，但不是 WinUI
+  NavigationView 的全量。
 - **Expander 高度动画要父容器是 `Panel`**：折叠/展开过程中它每帧调
   `Panel::InvalidateChildLayout` 逐层往上重排，中间夹一个 `ScrollView` 就断了（它不是 `Panel`），
   那里的内容高度不会跟着更新。
@@ -218,7 +240,8 @@ $env:XGUI_SHOT_BENCH_FILE='.build\bench.txt'
 - [`docs/PLAN.md`](docs/PLAN.md) —— 更早的设计文档：定位、接口约定、决策记录
 - [`docs/plan/Changelog.md`](docs/plan/Changelog.md) —— 变更记录
 
-> 设计文档和 Changelog 多数停留在 D2D 时代，渲染核心已切到 D3D11 + HLSL 后尚未逐篇回填。
+ > `docs/PLAN.md` 和部分材质文档保留了 D2D 时代的历史决策记录；当前渲染核心已经切到
+ > D3D11 + HLSL，正在逐篇同步其余说明。
 
 ## 许可
 

@@ -137,40 +137,6 @@ Origin HighestOrigin(const bool* has) {
 
 }
 
-bool ParseColor(const char* s, Color* out) {
-    if (!s || !out) return false;
-    std::string str = Trim(std::string(s));
-    if (str.empty()) return false;
-
-    if (str.find(',') != std::string::npos) {
-        std::vector<double> parts;
-        std::stringstream ss(str);
-        std::string item;
-        while (std::getline(ss, item, ',')) {
-            double v = 0.0;
-            if (!ParseDouble(Trim(item), &v)) return false;
-            parts.push_back(v);
-        }
-        if (parts.size() != 3 && parts.size() != 4) return false;
-        float a = parts.size() == 4 ? (float)(parts[3] / 255.0) : 1.f;
-        *out = Color::Rgb((int)parts[0], (int)parts[1], (int)parts[2], (int)(a * 255.f + 0.5f));
-        return true;
-    }
-
-    std::string hex = str;
-    if (hex.compare(0, 2, "0x") == 0 || hex.compare(0, 2, "0X") == 0) hex = hex.substr(2);
-    else if (hex[0] == '#') hex = hex.substr(1);
-
-    if (hex.size() != 6 && hex.size() != 8) return false;
-    for (char c : hex) {
-        if (!std::isxdigit((unsigned char)c)) return false;
-    }
-    uint32_t v = (uint32_t)std::strtoul(hex.c_str(), nullptr, 16);
-    if (hex.size() == 6) v |= 0xFF000000u;  // 无 alpha 视为不透明
-    *out = Color::Hex(v);
-    return true;
-}
-
 Theme::Theme() = default;
 Theme::~Theme() = default;
 

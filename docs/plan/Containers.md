@@ -285,6 +285,7 @@ page->SetSections({
 - 其余 9 页还没迁到 `SectionPage`，现在是"第 2 页新模型 + 其他页旧模型"并存。
   迁移顺序建议：设置页 -> 字段家族 -> 基础组件（页越长收益越大）。
 - `SectionPage` 还没有"按节搜索/锚点定位"（`ScrollToSection` 只到项，不到段内）。
-- `GridView` / `ItemsRepeater`：等 `Layout` 抽象，共用同一套槽位池。
+- `GridView`：已落地固定单元格与行级虚拟化；ItemsRepeater 仍可继续复用同一套槽位池。
+- `TreeView`：已落地扁平节点模型、展开折叠、缩进连接线、可视区绘制和基础多选。
 - `ScrollView` 的滚动条自动隐藏：现在是"悬停出现、离开消失"，Fluent 还有
   "滚完 3 秒自动淡出"，需要宿主级计时器。

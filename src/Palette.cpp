@@ -3,9 +3,13 @@
 
 #include "xgui/Palette.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <sstream>
+#include <string>
+#include <vector>
 
 namespace xgui {
 
@@ -102,24 +106,52 @@ float ContrastRatio(const Color& a, const Color& b) {
     return la > lb ? la / lb : lb / la;
 }
 
+std::string TrimText(const std::string& text) {
+    size_t first = 0, last = text.size();
+    while (first < last && std::isspace((unsigned char)text[first])) ++first;
+    while (last > first && std::isspace((unsigned char)text[last - 1])) --last;
+    return text.substr(first, last - first);
+}
+
+bool ParseDoubleText(const std::string& text, double* out) {
+    if (text.empty()) return false;
+    char* end = nullptr;
+    double value = std::strtod(text.c_str(), &end);
+    if (end != text.c_str() + text.size() || !std::isfinite(value)) return false;
+    *out = value;
+    return true;
+}
+
 bool ParseColor(const char* text, Color* out) {
     if (!text || !out) return false;
-    while (*text == ' ' || *text == '#') ++text;
+    std::string value = TrimText(text);
+    if (value.empty()) return false;
 
-    if (std::strchr(text, ',')) {
-        int r = 0, g = 0, b = 0, a = 255;
-        int n = sscanf_s(text, "%d,%d,%d,%d", &r, &g, &b, &a);
-        if (n < 3) return false;
-        *out = Color::Rgb(r, g, b, n >= 4 ? a : 255);
+    if (value.find(',') != std::string::npos) {
+        std::vector<double> parts;
+        std::stringstream stream(value);
+        std::string item;
+        while (std::getline(stream, item, ',')) {
+            double component = 0.0;
+            if (!ParseDoubleText(TrimText(item), &component)) return false;
+            parts.push_back(component);
+        }
+        if (parts.size() != 3 && parts.size() != 4) return false;
+        int alpha = parts.size() == 4 ? (int)(parts[3] + 0.5) : 255;
+        *out = Color::Rgb((int)parts[0], (int)parts[1], (int)parts[2], alpha);
         return true;
     }
 
-    unsigned long v = std::strtoul(text, nullptr, 16);
-    size_t len = 0;
-    for (const char* p = text; isxdigit((unsigned char)*p); ++p) ++len;
-    if (len == 6) v |= 0xFF000000ul;
-    if (len != 6 && len != 8) return false;
-    *out = Color::Hex((uint32_t)v);
+    if (value[0] == '#') value.erase(0, 1);
+    else if (value.size() >= 2 && value[0] == '0' &&
+             (value[1] == 'x' || value[1] == 'X')) value.erase(0, 2);
+    if (value.size() != 6 && value.size() != 8) return false;
+    for (char c : value) {
+        if (!std::isxdigit((unsigned char)c)) return false;
+    }
+    uint32_t parsed = (uint32_t)std::strtoul(value.c_str(), nullptr, 16);
+    if (value.size() == 6) parsed |= 0xFF000000u;
+    *out = Color::Hex(parsed);
     return true;
 }
 

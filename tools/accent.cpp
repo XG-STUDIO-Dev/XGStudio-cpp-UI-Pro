@@ -65,7 +65,7 @@ void PrintCode(const AccentPalette& p) {
     printf("theme.SetColor(\"text.onAccent\", Color::Hex(%s), Origin::Code);\n", HexOf(p.onAccent).c_str());
 }
 
-int Usage() {
+int Usage(int code = 1) {
     printf(
         "用法: XGUIAccent <#RRGGBB|r,g,b> [选项]\n"
         "  --dark            按深色主题派生\n"
@@ -73,13 +73,15 @@ int Usage() {
         "  --xml             只输出 theme.xml 片段\n"
         "  --code            只输出 C++ 片段\n"
         "  -h, --help\n");
-    return 1;
+    return code;
 }
 
 }
 
 int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return Usage();
+    if (std::wstring(argv[1]) == L"-h" || std::wstring(argv[1]) == L"--help")
+        return Usage(0);
 
     Color accent;
     {
@@ -103,7 +105,7 @@ int wmain(int argc, wchar_t** argv) {
             char utf8[64] = {};
             WideCharToMultiByte(CP_UTF8, 0, argv[++i], -1, utf8, sizeof(utf8), nullptr, nullptr);
             ParseColor(utf8, &surface);
-        } else if (a == L"-h" || a == L"--help") return Usage();
+        } else if (a == L"-h" || a == L"--help") return Usage(0);
     }
     if (dark && ContrastRatio(surface, Color::Hex(0xFF202020)) > 1.6f) surface = Color::Hex(0xFF202020);
 

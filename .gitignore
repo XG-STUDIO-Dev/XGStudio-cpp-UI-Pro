@@ -1,6 +1,11 @@
 .build/
 .build-*/
 out/
+.vs/
+build/
+build-*/
+.qtcreator/
+docs/screenshots/_*.png
 *.user
 *.pdb
 *.ilk
