@@ -32,7 +32,7 @@ ComboBox / Menu 采用贴附式浮层。
 | 输入与字段 | Checkbox / Radio / Switch / Slider / Input / PasswordBox / NumberBox / AutoSuggestBox / ComboBox |
 | 选择与浮层 | ComboBox / Menu / MenuBar / Popover / Dialog / ToolTip / MessageBar / CommandBarFlyout / ColorPicker / DatePicker / TimePicker / ColorFlyout / CalendarFlyout / TimeFlyout |
 | 导航与结构 | TitleBar / AppWindowTitleBar / Nav / TabView / SelectorBar / BreadcrumbBar / Expander / PagerControl / PipsPager / ProgressBar / ProgressRing |
-| 滚动与虚拟化 | ScrollView / VirtualList / **GridView**（网格虚拟化）/ **TreeView**（树节点虚拟化）/ **VirtualStack**（任意控件树虚拟化）/ **SectionPage**（整页即虚拟列表） |
+| 滚动与虚拟化 | ScrollView / VirtualList / **GridView**（网格虚拟化）/ **TreeView**（树节点虚拟化、展开折叠、键盘导航、多选、同级拖拽重排）/ **VirtualStack**（任意控件树虚拟化）/ **SectionPage**（整页即虚拟列表） |
 | 布局 | **Panel** 父子布局地基 + StackPanel / Grid（Pixel / Auto / Star + 跨行跨列）/ WrapPanel / Canvas / Viewbox / MasonryPanel / FlexPanel |
 | 材质 | Mica / MicaAlt 烘焙 + Acrylic 快照，深浅两套，SDF 自绘阴影 |
 
@@ -184,7 +184,7 @@ docs/                    设计文档、计划、截图
 | `XGUIThemeCheck` | 35 项断言：级联优先级、xml 覆盖、代码压制告警、热重载、坏 token 隔离、深色块 |
 | `XGUISectionProbe` | 离屏 40 段，验证虚拟化实例数恒定、锚点换算正确 |
 | `XGUIGridViewCheck` | 离屏验证网格列数、行布局、滚动可见区和单元实例复用 |
-| `XGUITreeViewCheck` | 离屏验证树层级、展开折叠、选择、多选和键盘导航 |
+| `XGUITreeViewCheck` | 离屏验证树层级、展开折叠、选择、多选、键盘导航和同级拖拽重排 |
 | `XGUILayoutCheck` | 84 条布局断言：StackPanel / Grid 轨道与跨列 / WrapPanel 换行 / Canvas 原点 / Flex 居中·grow·换行 / Masonry 最矮列 / 嵌套坐标 |
 | `XGUIStructureCheck` | 89 条结构断言：Expander 折叠 / 展开与顶开兄弟、BreadcrumbBar 折叠不越界、SelectorBar 胶囊落位与等宽、禁用不接指针 |
 | `XGUIBtnProbe` | 14 项按钮观感断言：高 / 宽 / 被挤窄 / 极窄 / 大字号四种不合常规尺寸，并出 PNG |
@@ -216,8 +216,9 @@ $env:XGUI_SHOT_BENCH_FILE='.build\bench.txt'
   VariableSizedWrapGrid 还没有；Flex 只有 grow 没有 shrink，Grid 的 auto 与星混合时是近似分摊。
   子控件也没有通用的对齐属性，只有 Grid 的 `SetCellStretch` 和 Flex 的 `SetAlign`。
 - **无障碍只有元数据**（role / name / value / state / rect），UIA Provider 还没接。
-- **FlipView / CommandBar 未做**；TreeView 已有树节点、展开折叠、缩进、虚拟化、键盘导航和基础多选，
-  还缺拖拽排序；GridView 已有固定单元格、行级虚拟化、键盘导航和基础多选，也还缺拖拽排序；
+- **FlipView / CommandBar 未做**；TreeView 已有树节点、展开折叠、缩进、虚拟化、键盘导航、
+  基础多选和同级拖拽重排，暂不支持跨父节点拖放；GridView 已有固定单元格、行级虚拟化、
+  键盘导航和基础多选，也还缺拖拽排序；
   导航类有 Nav、MenuBar、SelectorBar、TabView，但不是 WinUI
   NavigationView 的全量。
 - **Expander 高度动画要父容器是 `Panel`**：折叠/展开过程中它每帧调

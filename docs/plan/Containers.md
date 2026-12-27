@@ -277,15 +277,16 @@ page->SetSections({
 
 ## 9. 还没做
 
-- 横向滚动（`scrollbar` 目前只有竖向）。
+- `ScrollView` 的横向滚动已落地，支持 `ScrollAxis::X / Y / Both`；滚动条仍按轴分别绘制。
 - 键盘导航（方向键换选中、Home/End、PageUp/PageDown）。
-- 多选（Ctrl/Shift）与拖拽排序。
+- 集合控件的多选和拖拽排序仍未全部补齐：`VirtualList` 还缺键盘导航、多选和拖拽排序，
+  `GridView` 还缺拖拽排序；`TreeView` 已支持基础多选和同级拖拽重排，暂不支持跨父节点拖放。
 - `VirtualStack` 往上滚时的锚点补偿（见 5.2），现在只会小幅跳一下。
-- `Grid` / `WrapPanel`：`StackPanel` 只解决了一维。
 - 其余 9 页还没迁到 `SectionPage`，现在是"第 2 页新模型 + 其他页旧模型"并存。
   迁移顺序建议：设置页 -> 字段家族 -> 基础组件（页越长收益越大）。
 - `SectionPage` 还没有"按节搜索/锚点定位"（`ScrollToSection` 只到项，不到段内）。
 - `GridView`：已落地固定单元格与行级虚拟化；ItemsRepeater 仍可继续复用同一套槽位池。
-- `TreeView`：已落地扁平节点模型、展开折叠、缩进连接线、可视区绘制和基础多选。
+- `TreeView`：已落地扁平节点模型、展开折叠、缩进连接线、可视区绘制、基础多选和同级拖拽重排；
+  暂不支持跨父节点拖放。
 - `ScrollView` 的滚动条自动隐藏：现在是"悬停出现、离开消失"，Fluent 还有
   "滚完 3 秒自动淡出"，需要宿主级计时器。

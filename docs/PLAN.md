@@ -413,16 +413,13 @@ WinUI 这七个东西（ComboBox / MenuFlyout / Flyout / ToolTip / InfoBar / Con
 否则 `Control::Style()` 在 `theme_ == nullptr` 时返回空快照、连 `OnStyleChanged()` 都不调，
 颜色全是未初始化值——表现就是"浮层打开了但什么都看不见"。
 
-### 21.2 阴影：D2D 效果链路没跑通
+### 21.2 阴影：D3D11/HLSL SDF 投影
 
-浮层卡片的投影本来想走 `dl.Shadow(rect, radius, renderer.AddShadow(spec))`。
-实测这条链路**完全画不出东西**：alpha 调到 1.0 全黑仍然不可见。给 `Gfx.cpp` 的
-`CreateEffect(CLSID_D2D1Shadow)` 加了失败日志分支，日志也没落到预期位置，原因仍未定位。
-
-当前替代方案：`Popup::PaintCard()` 自绘投影——8 层同心圆角矩形，
+浮层卡片当前由 `Popup::PaintCard()` 自绘投影，渲染核心使用 D3D11/HLSL
+实例管线，不依赖 Direct2D 的 Shadow effect。投影由 12 层同心圆角矩形组成，
 `grow = spread * pow(t, 1.4)`、`alpha = shadowAlpha * pow(1-t, 1.2) + 0.006`，
 参数 `shadowSpread = 11 / shadowAlpha = 0.13 / shadowOffset = 3`。
-1:1 下边缘足够柔和，放大 3 倍能看出轻微台阶。**D2D 阴影系统本身仍是未结的账**，等后面统一查。
+1:1 下边缘足够柔和，放大 3 倍能看出轻微台阶。
 
 ### 21.3 六个控件
 
