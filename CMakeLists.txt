@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(XGStudio-cpp-UI-Pro VERSION 0.1.0 LANGUAGES CXX)
 
-# XGStudio-cpp-UI-Pro —— Direct2D 1.1 自绘控件库（Fluent 2 / MD3 双设计语言）
+# XGStudio-cpp-UI-Pro —— D3D11 + HLSL + DirectWrite 自绘控件库（Fluent 2 预设）
 #
 # 选项：
 #   XGUI_BUILD_SHARED   构建 DLL（默认静态库）

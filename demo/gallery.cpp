@@ -1989,7 +1989,7 @@ void BuildStructureExtras() {
             auto* body = new StackPanel();
             body->SetGap(6.f);
             auto* t = VText(13.f, 400, true, true);
-            t->SetText(L"Direct2D 1.1 + DirectComposition，材质走 Mica / Acrylic 烘焙链。");
+            t->SetText(L"D3D11 + HLSL + DirectWrite，材质走 Mica / Acrylic 烘焙链。");
             body->AddChild(t);
             ex2->SetContent(body);
         }
