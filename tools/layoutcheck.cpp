@@ -6,6 +6,7 @@
 #include "xgui/packs/Fluent2.h"
 
 #include "xgui/Panel.h"
+#include "xgui/components/Dialog.h"
 #include "xgui/components/Panels.h"
 #include "xgui/components/StackPanel.h"
 
@@ -60,6 +61,20 @@ int wmain() {
     }
     Theme theme;
     ApplyFluent2(theme);
+
+    {
+        Dialog dialog;
+        dialog.AttachTheme(&theme);
+        dialog.SetTitle(L"确认");
+        dialog.Style();
+        dialog.SetText(L"文件");
+        const Size single = dialog.MeasurePopup(&r, r.ClientRect());
+        dialog.SetText(std::wstring(60, L'文') + L"\n文件");
+        const Size wide = dialog.MeasurePopup(&r, r.ClientRect());
+        const Size narrow = dialog.MeasurePopup(&r, Rect(0.f, 0.f, 320.f, 460.f));
+        Check("dialog/wrap after explicit break", wide.h > single.h + 20.f, 1.f);
+        Check("dialog/remeasure at client width", narrow.h > wide.h, 1.f);
+    }
 
     {
         StackPanel sp;

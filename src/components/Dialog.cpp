@@ -23,6 +23,7 @@ Dialog::Dialog() : Popup("dialog") {
     shadowOffset_ = 16.f;
     titleSpec_.lineHeight = 26.f;
     textSpec_.lineHeight = 20.f;
+    textSpec_.wrap = true;
     btnSpec_.lineHeight = 20.f;
 }
 
@@ -59,7 +60,8 @@ void Dialog::OnStyleChanged() {
 }
 
 Size Dialog::MeasurePopup(Renderer* r, const Rect& client) {
-    float innerW = cardW_ - pad_ * 2.f;
+    const float width = (std::max)(0.f, (std::min)(cardW_, client.w - 48.f));
+    const float innerW = (std::max)(1.f, width - pad_ * 2.f);
     float h = pad_ * 2.f + titleSpec_.lineHeight;
 
     if (!title_.empty() && !text_.empty()) h += 8.f;
@@ -72,7 +74,7 @@ Size Dialog::MeasurePopup(Renderer* r, const Rect& client) {
         }
     }
     if (hasPrimary_ || hasClose_) h += 20.f + btnH_;
-    return Size{ (std::min)(cardW_, client.w - 48.f), h };
+    return Size{ width, h };
 }
 
 Rect Dialog::PrimaryRect() const {
@@ -99,7 +101,7 @@ void Dialog::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style)
 
     float x = rect_.x + pad_;
     float y = rect_.y + pad_;
-    float innerW = rect_.w - pad_ * 2.f;
+    const float innerW = (std::max)(1.f, rect_.w - pad_ * 2.f);
 
     if (!title_.empty()) {
         uint32_t th = renderer.AddText(title_, titleSpec_, innerW);
