@@ -98,6 +98,7 @@ protected:
     Rect textArea_;
     Rect caretRect_;
     uint32_t handle_ = 0xFFFFFFFFu;
+    uint32_t handleEpoch_ = 0;
     std::wstring handleText_;
     float handleWidth_ = 0.f;
     Renderer* renderer_ = nullptr;

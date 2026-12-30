@@ -153,6 +153,10 @@ void Renderer::Draw(const DrawList& list, const Rect& dirty) {
     stats_.endDrawMs = std::chrono::duration<double, std::milli>(te1 - te0).count();
     stats_.lastHr = 0;
 
+    // 帧末分批淘汰旧文本布局：不打断本帧 DrawList，也不会一次清空 8192 条造成几十毫秒尖峰。
+    ++textFrame_;
+    TrimTextCache();
+
     if (fullDirty_) {
         fullDirty_ = false;
         pending_.clear();

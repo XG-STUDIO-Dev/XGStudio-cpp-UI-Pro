@@ -77,12 +77,6 @@ namespace {
 
 // 文本长度不靠 DWRITE_TEXT_METRICS（它没有 length 字段），
 // 从缓存的 key 里剖：格式描述 + '\x1F' + 正文。
-int TextLenOfKey(const std::wstring& key) {
-    size_t p = key.find(L'\x1F');
-    if (p == std::wstring::npos) return 0;
-    return (int)(key.size() - p - 1);
-}
-
 std::wstring FormatKey(const TextSpec& s) {
     wchar_t buf[160];
     swprintf_s(buf, L"%s|%.2f|%d|%d|%.2f|%.2f|%d",
@@ -156,6 +150,42 @@ IDWriteTextFormat* Renderer::Format(const TextSpec& spec) {
     return slot.Get();
 }
 
+namespace {
+
+constexpr size_t kTextCacheLimit = 4096;
+constexpr size_t kTextEvictBatch = 256;
+// 单帧新增极多文本（或只测不画）时的兜底上限，避免缓存无限涨。
+constexpr size_t kTextCacheHardLimit = 8192;
+
+}
+
+void Renderer::EvictTextBatch(bool protectCurrentFrame) {
+    size_t removed = 0;
+    auto it = textLru_.begin();
+    while (it != textLru_.end() && removed < kTextEvictBatch) {
+        auto cur = it++;
+        auto eit = textEntries_.find(*cur);
+        if (eit == textEntries_.end()) {
+            textLru_.erase(cur);
+            continue;
+        }
+        if (protectCurrentFrame && eit->second.lastUsed == textFrame_) continue;
+        textIds_.erase(eit->second.key);
+        textEntries_.erase(eit);
+        textLru_.erase(cur);
+        ++removed;
+    }
+    if (removed) ++textEpoch_;
+}
+
+void Renderer::TrimTextCache() {
+    while (textEntries_.size() > kTextCacheLimit) {
+        const size_t before = textEntries_.size();
+        EvictTextBatch(false);
+        if (textEntries_.size() == before) break;
+    }
+}
+
 uint32_t Renderer::AddText(const std::wstring& text, const TextSpec& spec, float maxWidth) {
     wchar_t buf[192];
     swprintf_s(buf, L"%s|%.2f|%d|%d|%.2f|%.2f|%d|%.2f|%d",
@@ -165,21 +195,24 @@ uint32_t Renderer::AddText(const std::wstring& text, const TextSpec& spec, float
     key.push_back(L'\x1F');
     key.append(text);
 
-    auto it = textIds_.find(key);
-    if (it != textIds_.end()) return it->second;
+    auto hit = textIds_.find(key);
+    if (hit != textIds_.end()) {
+        auto eit = textEntries_.find(hit->second);
+        if (eit != textEntries_.end()) {
+            eit->second.lastUsed = textFrame_;
+            textLru_.splice(textLru_.end(), textLru_, eit->second.lru);
+            return hit->second;
+        }
+        textIds_.erase(hit);
+    }
+
+    if (textEntries_.size() >= kTextCacheHardLimit) {
+        EvictTextBatch(true);
+        if (textEntries_.size() >= kTextCacheHardLimit) EvictTextBatch(false);
+    }
 
     IDWriteTextFormat* fmt = Format(spec);
     if (!fmt) return 0xFFFFFFFFu;
-
-    // 上限保护：文本频繁变化（比如 FPS 数字）时不至于把缓存撑爆。
-    // 门槛给高一点——清一次就是下一帧所有文本重新 CreateTextLayout，
-    // 那是几十毫秒的尖峰，比多占几 MB 严重得多。
-    if (layouts_.size() > 8192) {
-        layouts_.clear();
-        textIds_.clear();
-        textKeys_.clear();
-        ++textEpoch_;
-    }
 
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
     if (FAILED(dwrite_->CreateTextLayout(text.c_str(), (UINT32)text.size(), fmt,
@@ -202,18 +235,25 @@ uint32_t Renderer::AddText(const std::wstring& text, const TextSpec& spec, float
         }
     }
 
-    // 句柄从 1 起编号：0 被各家控件当成"没有文字"，第一段文字要是拿到 0 就整段不画。
-    uint32_t id = (uint32_t)textKeys_.size() + 1;
-    textKeys_.push_back(key);
-    layouts_[key] = layout;
+    // 句柄单调递增，不再复用旧号；0 和 0xFFFFFFFF 留给控件当"没有文字"。
+    uint32_t id = nextTextId_++;
+    if (id == 0 || id == 0xFFFFFFFFu) id = nextTextId_++;
     textIds_[key] = id;
+
+    TextEntry entry;
+    entry.key = std::move(key);
+    entry.layout = std::move(layout);
+    entry.textLen = (int)text.size();
+    entry.lastUsed = textFrame_;
+    textLru_.push_back(id);
+    entry.lru = std::prev(textLru_.end());
+    textEntries_.emplace(id, std::move(entry));
     return id;
 }
 
 IDWriteTextLayout* Renderer::LayoutOf(uint32_t handle) const {
-    if (handle == 0 || handle > textKeys_.size()) return nullptr;
-    auto it = layouts_.find(textKeys_[handle - 1]);
-    return it == layouts_.end() ? nullptr : it->second.Get();
+    auto it = textEntries_.find(handle);
+    return it == textEntries_.end() ? nullptr : it->second.layout.Get();
 }
 
 bool Renderer::HasFontFamily(const wchar_t* family) const {
@@ -228,21 +268,20 @@ bool Renderer::HasFontFamily(const wchar_t* family) const {
 }
 
 Rect Renderer::TextBounds(uint32_t handle) const {
-    if (handle == 0 || handle > textKeys_.size()) return Rect();
-    auto it = layouts_.find(textKeys_[handle - 1]);
-    if (it == layouts_.end()) return Rect();
+    auto it = textEntries_.find(handle);
+    if (it == textEntries_.end() || !it->second.layout) return Rect();
     DWRITE_TEXT_METRICS m = {};
-    it->second->GetMetrics(&m);
+    it->second.layout->GetMetrics(&m);
 
     float w = m.widthIncludingTrailingWhitespace;
     if (m.lineCount == 1) {
-        const UINT32 len = (UINT32)TextLenOfKey(textKeys_[handle - 1]);
+        const int len = it->second.textLen;
         if (len == 0) {
             w = 0.f;
         } else {
             DWRITE_HIT_TEST_METRICS hm = {};
             float px = 0.f, py = 0.f;
-            if (SUCCEEDED(it->second->HitTestTextPosition(len - 1, TRUE, &px, &py, &hm)))
+            if (SUCCEEDED(it->second.layout->HitTestTextPosition((UINT32)(len - 1), TRUE, &px, &py, &hm)))
                 w = px - m.left;  // px 含对齐产生的左偏移，减掉才是文字本身宽度
         }
     }
@@ -250,39 +289,37 @@ Rect Renderer::TextBounds(uint32_t handle) const {
 }
 
 float Renderer::TextCaretX(uint32_t handle, int index) const {
-    if (handle == 0 || handle > textKeys_.size()) return 0.f;
-    auto it = layouts_.find(textKeys_[handle - 1]);
-    if (it == layouts_.end() || !it->second) return 0.f;
+    auto it = textEntries_.find(handle);
+    if (it == textEntries_.end() || !it->second.layout) return 0.f;
 
     DWRITE_TEXT_METRICS tm = {};
-    it->second->GetMetrics(&tm);
-    UINT32 len = (UINT32)TextLenOfKey(textKeys_[handle - 1]);
+    it->second.layout->GetMetrics(&tm);
+    const int len = it->second.textLen;
     float base = tm.left;
     if (len == 0) return base;
     if (index <= 0) return base;
 
     DWRITE_HIT_TEST_METRICS hm = {};
     float px = 0.f, py = 0.f;
-    if (index >= (int)len) {
-        it->second->HitTestTextPosition(len - 1, TRUE, &px, &py, &hm);
+    if (index >= len) {
+        it->second.layout->HitTestTextPosition((UINT32)(len - 1), TRUE, &px, &py, &hm);
         return base + px;
     }
-    it->second->HitTestTextPosition((UINT32)index, FALSE, &px, &py, &hm);
+    it->second.layout->HitTestTextPosition((UINT32)index, FALSE, &px, &py, &hm);
     return base + px;
 }
 
 int Renderer::TextIndexAt(uint32_t handle, float x) const {
-    if (handle == 0 || handle > textKeys_.size()) return 0;
-    auto it = layouts_.find(textKeys_[handle - 1]);
-    if (it == layouts_.end() || !it->second) return 0;
+    auto it = textEntries_.find(handle);
+    if (it == textEntries_.end() || !it->second.layout) return 0;
 
     DWRITE_TEXT_METRICS tm = {};
-    it->second->GetMetrics(&tm);
-    int len = TextLenOfKey(textKeys_[handle - 1]);
+    it->second.layout->GetMetrics(&tm);
+    const int len = it->second.textLen;
 
     BOOL trailing = FALSE, inside = FALSE;
     DWRITE_HIT_TEST_METRICS hm = {};
-    it->second->HitTestPoint(x - tm.left, 1.f, &trailing, &inside, &hm);
+    it->second.layout->HitTestPoint(x - tm.left, 1.f, &trailing, &inside, &hm);
     int idx = (int)hm.textPosition + (trailing ? 1 : 0);
     return idx < 0 ? 0 : (idx > len ? len : idx);
 }

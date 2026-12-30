@@ -14,6 +14,7 @@
 #include <wrl/client.h>
 
 #include <cstdint>
+#include <list>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -80,8 +81,9 @@ public:
     // 该阴影规格需要外扩多少才能画全（3σ + 偏移 + 余量）。脏区必须用上它。
     float ShadowPad(uint32_t spec) const;
     Rect TextBounds(uint32_t handle) const;
-    // 文本句柄的"代"。文本缓存到上限会整体清空、句柄号从头再发一遍，
+    // 文本句柄的"代"。文本缓存分批淘汰时自增，被淘汰的旧句柄不再有效；
     // 缓存过句柄的控件必须比对这个数，变了就把自己的句柄全丢掉重建。
+    // 淘汰只在帧末发生（或超过硬上限时），同帧已加入 DrawList 的句柄不会被回收。
     uint32_t TextEpoch() const { return textEpoch_; }
     // 文本布局里第 index 个字符左侧的 x（相对布局原点，DIP）。index 落在末尾时给最后一个字符的右侧。
     // 输入框的 caret、选区、鼠标定位都靠这两个，不用自己猜字宽。
@@ -117,6 +119,8 @@ public:
 private:
     IDWriteTextLayout* LayoutOf(uint32_t handle) const;
     IDWriteTextFormat* Format(const TextSpec& spec);
+    void EvictTextBatch(bool protectCurrentFrame);
+    void TrimTextCache();
     bool CreateDevices();
     bool RecreateSize(int pixelW, int pixelH, float dpi);
     void ExecuteCmds(const DrawList& list, const Rect& clip);
@@ -147,10 +151,20 @@ private:
     std::wstring privateFamily_;  // 最近一次加载的族名（兼容旧调用点）
 
     std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<IDWriteTextFormat>> formats_;
-    std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<IDWriteTextLayout>> layouts_;
-    std::vector<std::wstring> textKeys_;
+    struct TextEntry {
+        std::wstring key;
+        Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+        int textLen = 0;
+        uint64_t lastUsed = 0;
+        std::list<uint32_t>::iterator lru;
+    };
+    std::unordered_map<uint32_t, TextEntry> textEntries_;
     std::unordered_map<std::wstring, uint32_t> textIds_;
+    std::list<uint32_t> textLru_;  // 旧 → 新
+    uint32_t nextTextId_ = 1;
     uint32_t textEpoch_ = 0;
+    uint64_t textFrame_ = 0;
+    uint64_t textEvictFrame_ = ~0ull;
 
     std::vector<ShadowSpec> shadowSpecs_;
     std::unordered_map<std::wstring, uint32_t> shadowIds_;

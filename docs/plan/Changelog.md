@@ -2,6 +2,7 @@
 
 | 日期 | 变更 |
 | --- | --- |
+| 2026-12-30 | 性能：`Renderer` 文本缓存改为帧末分批 LRU 淘汰（4096 上限、每批约 256 条），句柄单调递增不复用，`TextEpoch()` 改为淘汰时自增；`Input` 补 epoch 校验，避免长列表滚动时清空全部文本布局造成 58–76 ms Draw 尖峰；新增 `XGUITextCacheCheck`。 |
 | 2026-12-27 | 集合视图与工程流程：新增 `GridView`（固定单元格、行级虚拟化、实例复用、选择与键盘导航）和 `TreeView`（扁平节点模型、展开折叠、缩进连接线、可视区绘制、选择与键盘导航）；`TreeView` 增加可选的同级拖拽重排，并新增 `XGUIGridViewCheck` / `XGUITreeViewCheck`。加入 VS2022 CMake Preset、CTest 注册和 `XGUI::xgui` / `XGUI::fluent2` 安装导出配置。 |
 | 2026-12-05 | 重写：按 WinUI Gallery 全量 86 项重排，状态对齐到当前代码，补 M6–M12 与 Layout 前置条件 |
 | 2026-12-05 | 组 A（1–18）全部完成：新增 AppBarButton / AppBarToggleButton / AppBarSeparator / ProgressRing / ProgressBar，补弧线/旋转绘制能力，画廊支持滚动。RatingControl 当日按用户要求整体移除 |

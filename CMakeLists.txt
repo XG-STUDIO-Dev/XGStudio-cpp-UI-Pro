@@ -249,8 +249,15 @@ target_link_libraries(XGUICoreTest PRIVATE d3d11 dxgi dxguid dwrite dcomp window
 target_compile_definitions(XGUICoreTest PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(XGUICoreTest PRIVATE /utf-8 /W3 /permissive-)
 
+# 文本缓存自检：分批淘汰、句柄单调、同帧句柄有效与 Input/VirtualList 重建
+add_executable(XGUITextCacheCheck tools/textcachecheck.cpp)
+target_link_libraries(XGUITextCacheCheck PRIVATE XGUI::xgui XGUI::fluent2)
+target_compile_definitions(XGUITextCacheCheck PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_options(XGUITextCacheCheck PRIVATE /utf-8 /W3 /permissive-)
+
 if (BUILD_TESTING)
     add_test(NAME XGUI.DamageCheck COMMAND XGUIDamageCheck)
+    add_test(NAME XGUI.TextCacheCheck COMMAND XGUITextCacheCheck)
     add_test(NAME XGUI.ThemeCheck COMMAND XGUIThemeCheck)
     add_test(NAME XGUI.SectionProbe COMMAND XGUISectionProbe)
     add_test(NAME XGUI.GridViewCheck COMMAND XGUIGridViewCheck)

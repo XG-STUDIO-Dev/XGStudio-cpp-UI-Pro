@@ -109,12 +109,13 @@ last  = ceil ((vis.B() - rect_.y) / rowH)
 
 ### 3.4 文本句柄的代（epoch）
 
-`Renderer::AddText` 的缓存到 2048 条会**整体清空**，句柄号从头再发一遍。
-控件如果缓存了旧句柄，会指到别人的字符串上——不崩，画错，最难查。
+`Renderer::AddText` 的缓存上限 4096 条，帧末超过上限时**分批淘汰最旧约 256 条**
+（单帧内不会清空，超过 16384 条硬上限才提前淘汰）。句柄号单调递增、不复用，
+被淘汰的旧句柄不再有效，不会指到别人的字符串上。
 
-所以 `Renderer` 加了 `TextEpoch()`，清缓存时自增；`VirtualList` 每帧比对，
-发现变了就把所有槽位重置。带缓存文本句柄的控件都应该这么做（IconGrid
-目前没做，因为它的数据量到不了 2048 条）。
+所以 `Renderer` 加了 `TextEpoch()`，发生淘汰时自增；缓存过句柄的控件必须比对
+这个数（`VirtualList` 每帧比对，`Input` 在 `EnsureLayout` 比对），发现变了就把
+自己的句柄全丢掉重建。淘汰只在帧末执行，本帧已经加入 DrawList 的句柄不会中途失效。
 
 ## 4. 两层滚动怎么共存
 
@@ -245,7 +246,7 @@ page->SetSections({
 
 1. `far` 是 `windows.h` 里的宏。局部变量叫 `far` 会在 `size_t far = 0;` 处
    报 `C2513`，紧接着一串看不懂的语法错误。用 `victim`。
-2. 文本句柄会重号（见 3.4）。凡缓存 `AddText` 返回值的地方都要比 `TextEpoch()`。
+2. 文本句柄会失效（见 3.4）。凡缓存 `AddText` 返回值的地方都要比 `TextEpoch()`。
 3. 控件类里不要自己算"出去"这件事：`OnPointerMove` 收不到离开，必须有
    `OnPointerLeave`。宿主的 `SetHovered` 换人时发一次，`WM_MOUSELEAVE`
    时发一次。

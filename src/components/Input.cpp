@@ -250,6 +250,8 @@ void Input::OnStyleChanged() {
 }
 
 uint32_t Input::EnsureLayout(Renderer& renderer) {
+    if (handle_ != 0xFFFFFFFFu && handleEpoch_ != renderer.TextEpoch())
+        handle_ = 0xFFFFFFFFu;
     std::wstring disp = DisplayText();
     if (handle_ != 0xFFFFFFFFu && disp == handleText_) return handle_;
     TextSpec spec;
@@ -259,6 +261,7 @@ uint32_t Input::EnsureLayout(Renderer& renderer) {
     spec.lineHeight = lineH_;
     spec.align = 0;
     handle_ = renderer.AddText(disp, spec, 1e6f);
+    handleEpoch_ = renderer.TextEpoch();
     handleText_ = std::move(disp);
     handleWidth_ = renderer.TextBounds(handle_).w;
     return handle_;
@@ -329,6 +332,7 @@ void Input::OnPointerMove(const Point& p) {
         dragArmed_ = true;
         anchor_ = dragStartIdx_;
     }
+    EnsureLayout(*renderer_);
     int idx = renderer_->TextIndexAt(handle_, p.x - textArea_.x - scrollX_);
     if (idx == caret_) return;
     caret_ = idx;
