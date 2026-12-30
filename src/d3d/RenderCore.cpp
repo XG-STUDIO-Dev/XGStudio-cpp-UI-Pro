@@ -305,10 +305,6 @@ bool RenderCore::CreatePipeline() {
         return false;
     if (FAILED(device_->CreatePixelShader(kPsMainBytecode, kPsMainBytecodeSize, nullptr, &ps_)))
         return false;
-    if (FAILED(device_->CreateVertexShader(kVsFullBytecode, kVsFullBytecodeSize, nullptr, &blurVS_)))
-        return false;
-    if (FAILED(device_->CreatePixelShader(kPsFullBytecode, kPsFullBytecodeSize, nullptr, &blurPS_)))
-        return false;
     return true;
 #else
     ComPtr<ID3DBlob> vsb, psb;
@@ -320,7 +316,19 @@ bool RenderCore::CreatePipeline() {
     if (FAILED(device_->CreatePixelShader(psb->GetBufferPointer(), psb->GetBufferSize(), nullptr,
                                           &ps_)))
         return false;
+    return true;
+#endif
+}
 
+// 后处理/模糊着色器只在材质烘焙、亚克力模糊时才用，延迟到首次使用再创建，缩短启动。
+bool RenderCore::EnsurePostShaders() {
+    if (blurVS_ && blurPS_) return true;
+#ifdef XGUI_PRECOMPILED_SHADERS
+    if (FAILED(device_->CreateVertexShader(kVsFullBytecode, kVsFullBytecodeSize, nullptr, &blurVS_)))
+        return false;
+    if (FAILED(device_->CreatePixelShader(kPsFullBytecode, kPsFullBytecodeSize, nullptr, &blurPS_)))
+        return false;
+#else
     ComPtr<ID3DBlob> pvsb, ppsb;
     if (!Compile(kPostHlsl, "VSFull", "vs_5_0", &pvsb)) return false;
     if (!Compile(kPostHlsl, "PSFull", "ps_5_0", &ppsb)) return false;
@@ -330,8 +338,8 @@ bool RenderCore::CreatePipeline() {
     if (FAILED(device_->CreatePixelShader(ppsb->GetBufferPointer(), ppsb->GetBufferSize(), nullptr,
                                           &blurPS_)))
         return false;
-    return true;
 #endif
+    return true;
 }
 
 bool RenderCore::Create(HWND hwnd, bool comp, int pxW, int pxH, float dpi) {
@@ -931,7 +939,7 @@ bool RenderCore::EnsureBlurTargets(int w, int h) {
 
 ID3D11ShaderResourceView* RenderCore::BlurTexture(ID3D11ShaderResourceView* src, int srcW,
                                                   int srcH, float sigmaPx) {
-    if (!src || srcW <= 0 || srcH <= 0) return nullptr;
+    if (!src || srcW <= 0 || srcH <= 0 || !EnsurePostShaders()) return nullptr;
 
     int dw = srcW >= 64 ? (srcW + 3) / 4 : srcW;
     int dh = srcH >= 64 ? (srcH + 3) / 4 : srcH;
@@ -984,7 +992,7 @@ ID3D11ShaderResourceView* RenderCore::BlurTexture(ID3D11ShaderResourceView* src,
 
 bool RenderCore::BlitTo(ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int tw,
                         int th) {
-    if (!rtv || !src || tw <= 0 || th <= 0) return false;
+    if (!rtv || !src || tw <= 0 || th <= 0 || !EnsurePostShaders()) return false;
 
     ctx_->IASetPrimitiveTopology(kQuadTopology);
     ctx_->IASetInputLayout(nullptr);

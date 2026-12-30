@@ -131,6 +131,7 @@ private:
     bool CreateSwapchain(HWND hwnd, bool comp);
     bool CreateTargets();
     bool CreatePipeline();
+    bool EnsurePostShaders();
     bool CreateStates();
     bool EnsureInstanceBuffer(size_t count);
     void BindPipeline(int pxW, int pxH, const Rect& scissorPx);
