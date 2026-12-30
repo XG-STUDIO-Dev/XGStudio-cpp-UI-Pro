@@ -18,6 +18,45 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(XGUI_BUILD_SHARED "Build xgui as a shared library" OFF)
 option(XGUI_BUILD_DEMO "Build the demo application" ON)
 option(XGUI_STATIC_RUNTIME "Link the MSVC runtime statically (/MT)" OFF)
+option(XGUI_PRECOMPILE_SHADERS "Compile HLSL shaders at build time with fxc (fallback: runtime)" ON)
+
+# 运行时 D3DCompile 编译 4 个着色器入口约 300 ms，构建期用 fxc 预编译可省掉这段启动时间。
+set(XGUI_PRECOMPILED_SHADERS OFF)
+if(XGUI_PRECOMPILE_SHADERS)
+    find_program(XGUI_FXC_EXECUTABLE NAMES fxc fxc.exe
+        HINTS "$ENV{WindowsSdkVerBinPath}/x64" "$ENV{WindowsSdkDir}bin/x64")
+    if(NOT XGUI_FXC_EXECUTABLE AND WIN32)
+        file(GLOB _xgui_fxc_candidates LIST_DIRECTORIES false
+            "C:/Program Files (x86)/Windows Kits/10/bin/*/x64/fxc.exe")
+        if(_xgui_fxc_candidates)
+            list(SORT _xgui_fxc_candidates)
+            list(GET _xgui_fxc_candidates -1 XGUI_FXC_EXECUTABLE)
+        endif()
+    endif()
+    if(XGUI_FXC_EXECUTABLE)
+        set(XGUI_PRECOMPILED_SHADERS ON)
+    else()
+        message(STATUS "fxc not found; xgui shaders will be compiled at runtime")
+    endif()
+endif()
+
+if(XGUI_PRECOMPILED_SHADERS)
+    set(XGUI_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    set(XGUI_SHADER_BINARY "${XGUI_GENERATED_DIR}/ShadersBinary.h")
+    add_custom_command(
+        OUTPUT "${XGUI_SHADER_BINARY}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DSHADER_SRC=${CMAKE_CURRENT_SOURCE_DIR}/src/d3d/Shaders.h"
+            "-DFXC=${XGUI_FXC_EXECUTABLE}"
+            "-DOUT=${XGUI_SHADER_BINARY}"
+            "-DWORKDIR=${XGUI_GENERATED_DIR}/shaders"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shaders.cmake"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/d3d/Shaders.h"
+                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shaders.cmake"
+        COMMENT "Compiling xgui shaders"
+        VERBATIM)
+    add_custom_target(xgui_shaders DEPENDS "${XGUI_SHADER_BINARY}")
+endif()
 
 set(XGUI_SOURCES
     src/Gfx.cpp
@@ -114,6 +153,11 @@ target_include_directories(xgui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 target_compile_definitions(xgui PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(xgui PRIVATE /utf-8 /W3 /permissive-)
+if(XGUI_PRECOMPILED_SHADERS)
+    add_dependencies(xgui xgui_shaders)
+    target_compile_definitions(xgui PRIVATE XGUI_PRECOMPILED_SHADERS=1)
+    target_include_directories(xgui PRIVATE "${XGUI_GENERATED_DIR}")
+endif()
 if (XGUI_STATIC_RUNTIME)
     target_compile_options(xgui PRIVATE /MT)
 endif()
@@ -248,6 +292,11 @@ target_include_directories(XGUICoreTest PRIVATE
 target_link_libraries(XGUICoreTest PRIVATE d3d11 dxgi dxguid dwrite dcomp windowscodecs)
 target_compile_definitions(XGUICoreTest PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(XGUICoreTest PRIVATE /utf-8 /W3 /permissive-)
+if(XGUI_PRECOMPILED_SHADERS)
+    add_dependencies(XGUICoreTest xgui_shaders)
+    target_compile_definitions(XGUICoreTest PRIVATE XGUI_PRECOMPILED_SHADERS=1)
+    target_include_directories(XGUICoreTest PRIVATE "${XGUI_GENERATED_DIR}")
+endif()
 
 # 文本缓存自检：分批淘汰、句柄单调、同帧句柄有效与 Input/VirtualList 重建
 add_executable(XGUITextCacheCheck tools/textcachecheck.cpp)

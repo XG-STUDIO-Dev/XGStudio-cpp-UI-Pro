@@ -4,6 +4,9 @@
 #include "RenderCore.h"
 
 #include "Shaders.h"
+#ifdef XGUI_PRECOMPILED_SHADERS
+#include "ShadersBinary.h"
+#endif
 
 #include <d3dcompiler.h>
 #include <dwrite_3.h>
@@ -74,6 +77,7 @@ static constexpr float kGammaRatios[13][4]{
     { 0.2031f / 4.f, -1.3864f / 4.f, 1.9851f / 4.f, -0.3501f / 4.f },
 };
 
+#ifndef XGUI_PRECOMPILED_SHADERS
 bool Compile(const char* src, const char* entry, const char* target, ID3DBlob** out) {
     ComPtr<ID3DBlob> err;
     UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
@@ -89,6 +93,7 @@ bool Compile(const char* src, const char* entry, const char* target, ID3DBlob** 
     }
     return true;
 }
+#endif
 
 }
 
@@ -295,6 +300,17 @@ bool RenderCore::CreateStates() {
 }
 
 bool RenderCore::CreatePipeline() {
+#ifdef XGUI_PRECOMPILED_SHADERS
+    if (FAILED(device_->CreateVertexShader(kVsMainBytecode, kVsMainBytecodeSize, nullptr, &vs_)))
+        return false;
+    if (FAILED(device_->CreatePixelShader(kPsMainBytecode, kPsMainBytecodeSize, nullptr, &ps_)))
+        return false;
+    if (FAILED(device_->CreateVertexShader(kVsFullBytecode, kVsFullBytecodeSize, nullptr, &blurVS_)))
+        return false;
+    if (FAILED(device_->CreatePixelShader(kPsFullBytecode, kPsFullBytecodeSize, nullptr, &blurPS_)))
+        return false;
+    return true;
+#else
     ComPtr<ID3DBlob> vsb, psb;
     if (!Compile(kMainHlsl, "VSMain", "vs_5_0", &vsb)) return false;
     if (!Compile(kMainHlsl, "PSMain", "ps_5_0", &psb)) return false;
@@ -315,6 +331,7 @@ bool RenderCore::CreatePipeline() {
                                           &blurPS_)))
         return false;
     return true;
+#endif
 }
 
 bool RenderCore::Create(HWND hwnd, bool comp, int pxW, int pxH, float dpi) {
