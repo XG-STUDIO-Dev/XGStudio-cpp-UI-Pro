@@ -42,16 +42,17 @@ Fluent 的滚动条**浮在内容上**，不占内容宽度：
 | 状态 | 宽 | 颜色 |
 | --- | --- | --- |
 | 静止 | 2px | `scrollbar.thumb`（再乘 60% 不透明度） |
-| 悬停/拖动 | 8px | `scrollbar.thumb.hover`，并露出上下箭头 |
+| 悬停/拖动 | 6px，外加 12px 淡色胶囊轨道 | `scrollbar.thumb.hover`，轨道为同色 10% 不透明度 |
 
-- 宽度靠 `fade_` 在 2 与 8 之间插值，颜色也随 `fade_` 混合，所以是"变粗变深"
+- 滑块宽和颜色随 `fade_` 在 2 与 6 之间插值，颜色同步混合，所以是"变粗变深"
   而不是"换一根"。
-- 展开态（`fade_ > 0.5`）在 track 上下各让出 12px 画两颗箭头（`ArrowRectV`），
-  thumb 只在中间那段走；点箭头按 64 DIP 步进，点轨道空白翻一页（`±rect_.h`）。
+- 没有箭头按钮和分隔线：悬停时只在滑块后面浮出 12px 宽的圆角胶囊轨道，滑块居中其中。
+  点轨道空白翻一页（`±rect_.h`），拖滑块按比例映射。
+- 命中区是固定的 16px 边缘条带，不随展开宽度变化；悬停、点轨道翻页和拖动都走这条热区。
+- 横向滚动条使用 `fadeX_` 的独立动画，规则与纵向一致。
 - 静止不隐藏：Fluent 2 的 ScrollBar 常驻一根细条，彻底藏掉会让人怀疑这页
   到底能不能滚。
 - thumb 高 `max(32, track.h * viewH / contentH)`，位置按 `offset/maxOffset` 线性。
-- 点轨道翻一页（`±rect_.h`），拖 thumb 按比例映射。
 - 内容不超出时整条不出现，`MaxOffset() == 0` 时也不吃滚轮。
 
 ### 2.4 卡片底
@@ -236,8 +237,8 @@ page->SetSections({
 | `item.selected` | `#F0F0F0` | `#292929` |
 | `item.accent` | `#0F6CBD` | `#60CDFF` |
 | `text.tertiary` | `#808080` | `#9A9A9A` |
-| `scrollbar.thumb` | `#38000000` | `#40FFFFFF` |
-| `scrollbar.thumb.hover` | `#5C000000` | `#66FFFFFF` |
+| `scrollbar.thumb` | `#66000000` | `#66FFFFFF` |
+| `scrollbar.thumb.hover` | `#80000000` | `#80FFFFFF` |
 
 注意 `item.selected` 在深色下比 `item.hover` **更暗**（`#292929` < `#2E2E2E`），
 这是 Fluent 的规矩：选中是给底色"压下去"，不是提亮。

@@ -75,12 +75,11 @@ private:
     void Recompute(float contentW, float contentH);
     Rect ThumbRectV() const;
     Rect TrackRectV() const;
-    float ArrowH() const { return fade_ > 0.5f ? 12.f : 0.f; }
-    Rect ArrowRectV(bool up) const;
     Rect ThumbRectH() const;
     Rect TrackRectH() const;
     Point ToContent(const Point& p) const;
-    float BarThickness() const { return barWidth_ + (barWidthHot_ - barWidth_) * fade_; }
+    float ThumbThickness(float fade) const { return barWidth_ + (barWidthHot_ - barWidth_) * fade; }
+    float TrackThickness(float fade) const { return barWidth_ + (trackWidth_ - barWidth_) * fade; }
 
     Control* content_ = nullptr;
     ScrollAxis axis_ = ScrollAxis::Y;
@@ -113,7 +112,8 @@ private:
     bool card_ = false;
     std::function<void()> onScroll_;
     float barWidth_ = 2.f;
-    float barWidthHot_ = 8.f;
+    float barWidthHot_ = 6.f;
+    float trackWidth_ = 12.f;
 };
 
 }
