@@ -19,6 +19,7 @@ constexpr float kThumbMin = 32.f;
 constexpr float kBarInset = 2.f;
 constexpr float kBarPad = 4.f;
 constexpr float kBarHit = 16.f;
+constexpr float kArrowZone = 14.f;
 }
 
 ScrollView::ScrollView() : Control("scrollview") {
@@ -140,11 +141,14 @@ Rect ScrollView::ThumbRectV() const {
     const Rect track = TrackRectV();
     const float maxOff = MaxOffset();
     if (maxOff <= 0.f || track.h < 24.f) return Rect();
+    const float zone = track.h >= 64.f ? kArrowZone * Clampf(fade_, 0.f, 1.f) : 0.f;
+    const float areaY = track.y + zone;
+    const float areaH = (std::max)(1.f, track.h - zone * 2.f);
     const float ratio = Clampf(rect_.h / (std::max)(1.f, contentH_), 0.f, 1.f);
-    const float thumbH = (std::min)((std::max)(kThumbMin, track.h * ratio), track.h);
+    const float thumbH = (std::min)((std::max)(kThumbMin, areaH * ratio), areaH);
     const float thumbW = (std::min)(ThumbThickness(Clampf(fade_, 0.f, 1.f)), track.w);
     const float k = offsetY_ / maxOff;
-    return Rect(track.x + (track.w - thumbW) * 0.5f, track.y + (track.h - thumbH) * k, thumbW, thumbH);
+    return Rect(track.x + (track.w - thumbW) * 0.5f, areaY + (areaH - thumbH) * k, thumbW, thumbH);
 }
 
 Rect ScrollView::ThumbRectH() const {
@@ -277,13 +281,25 @@ void ScrollView::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& st
     dl.PopClip();
 
     // overlay 滚动条：静止是贴近边缘的 2px 细条；悬停或拖动时浮出 12px 淡色胶囊轨道，
-    // 滑块长到 6px 并加深颜色。不加箭头和分隔线，保持 Fluent 2 的简洁观感。
+    // 滑块长到 6px 并加深颜色。胶囊上下两端各留 14px 放折叠箭头，不加分隔线。
     const Color base = thumbColor_;
     const Color hot = thumbHotColor_;
     if (MaxOffset() > 0.f) {
         const float k = Clampf(fade_, 0.f, 1.f);
         const Rect track = TrackRectV();
         if (k > 0.01f) dl.FillRound(track, track.w * 0.5f, hot.WithAlpha(0.10f * k));
+        if (track.h >= 64.f && k > 0.01f) {
+            const Color ac = hot.WithAlpha(0.45f * k);
+            const float cx = track.CX();
+            const float ax = 3.2f;
+            const float ay = 2.1f;
+            const float topCY = track.y + kArrowZone * 0.5f;
+            const float botCY = track.B() - kArrowZone * 0.5f;
+            dl.Line(Point(cx - ax, topCY + ay), Point(cx, topCY - ay), 1.3f, ac);
+            dl.Line(Point(cx, topCY - ay), Point(cx + ax, topCY + ay), 1.3f, ac);
+            dl.Line(Point(cx - ax, botCY - ay), Point(cx, botCY + ay), 1.3f, ac);
+            dl.Line(Point(cx, botCY + ay), Point(cx + ax, botCY - ay), 1.3f, ac);
+        }
         const Rect thumb = ThumbRectV();
         if (!thumb.Empty()) {
             Color c = base.Mix(hot, k);
@@ -334,6 +350,17 @@ void ScrollView::OnPointerDown(const Point& p) {
     const bool inV = Rect(rect_.R() - kBarHit, rect_.y, kBarHit, rect_.h).Contains(p);
     const bool inH = Rect(rect_.x, rect_.B() - kBarHit, rect_.w, kBarHit).Contains(p);
     if (canY && inV) {
+        const Rect track = TrackRectV();
+        if (track.h >= 64.f) {
+            if (p.y < track.y + kArrowZone) {
+                ScrollBy(-64.f);
+                return;
+            }
+            if (p.y >= track.B() - kArrowZone) {
+                ScrollBy(64.f);
+                return;
+            }
+        }
         const Rect thumb = ThumbRectV();
         if (!thumb.Empty() && thumb.Inflate(2.f).Contains(p)) {
             dragging_ = true;
@@ -370,8 +397,9 @@ void ScrollView::OnPointerMove(const Point& p) {
     if (dragging_) {
         const Rect track = TrackRectV();
         const Rect thumb = ThumbRectV();
-        const float span = track.h - thumb.h;
-        if (span > 1.f) ScrollTo(Clampf((p.y - grab_ - track.y) / span, 0.f, 1.f) * MaxOffset());
+        const float zone = track.h >= 64.f ? kArrowZone * Clampf(fade_, 0.f, 1.f) : 0.f;
+        const float span = track.h - zone * 2.f - thumb.h;
+        if (span > 1.f) ScrollTo(Clampf((p.y - grab_ - track.y - zone) / span, 0.f, 1.f) * MaxOffset());
         return;
     }
     if (draggingX_) {
