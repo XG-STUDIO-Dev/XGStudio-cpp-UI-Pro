@@ -98,26 +98,45 @@ void Checkbox::PaintBox(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     float prsT = dis ? 0.f : PressT();
     Color bg = dis ? boxBgDisabled_ : Blend(boxBg_, boxBgHover_, boxBgPressed_, hovT, prsT);
     Color bd = dis ? boxBorderDisabled_ : Blend(boxBorder_, boxBorderHover_, boxBorderHover_, hovT, prsT);
-    if (!dis && ckT > 0.f) {
-        bg = bg.Mix(boxBgChecked_, ckT);
-        bd = bd.Mix(boxBgChecked_, ckT);
-    }
+    if (!dis && ckT > 0.f) bd = bd.Mix(boxBgChecked_, Clampf(ckT / 0.45f, 0.f, 1.f));
 
     if (bg.a > 0.f) dl.FillRound(box, r, bg);
+    if (!dis && !indeterminate && ckT > 0.001f) {
+        float grow = Clampf(ckT / 0.55f, 0.f, 1.f);
+        grow = 1.f - (1.f - grow) * (1.f - grow);
+        float inset = box.w * 0.30f * (1.f - grow);
+        Rect fill(box.x + inset, box.y + inset, box.w - inset * 2.f, box.h - inset * 2.f);
+        float fr = EffectiveRadius(radius_ + inset * 0.35f, fill.w, fill.h);
+        dl.FillRound(fill, fr, boxBgChecked_);
+    }
     dl.StrokeRound(box, r, 1.f, bd);
 
-    const Color mark = checkColor_.WithAlpha(checkColor_.a * (dis ? 0.45f : ckT));
+    const Color mark = checkColor_.WithAlpha(checkColor_.a * (dis ? 0.45f : 1.f));
     if (indeterminate) {
-        if (ckT > 0.01f) {
+        if (ckT > 0.001f) {
             float cy = box.y + box.h * 0.5f;
-            dl.Line(Point(box.x + box.w * 0.26f, cy), Point(box.x + box.w * 0.74f, cy), 2.f, mark);
+            float hw = box.w * 0.24f * ckT;
+            dl.Line(Point(box.x + box.w * 0.5f - hw, cy), Point(box.x + box.w * 0.5f + hw, cy), 2.f, mark);
         }
-    } else if (ckT > 0.01f) {
-        float x1 = box.x + box.w * 0.24f, y1 = box.y + box.h * 0.52f;
-        float x2 = box.x + box.w * 0.44f, y2 = box.y + box.h * 0.72f;
-        float x3 = box.x + box.w * 0.78f, y3 = box.y + box.h * 0.30f;
-        dl.Line(Point(x1, y1), Point(x2, y2), 1.8f, mark);
-        dl.Line(Point(x2, y2), Point(x3, y3), 1.8f, mark);
+    } else if (ckT > 0.15f) {
+        const float x1 = box.x + box.w * 0.24f, y1 = box.y + box.h * 0.52f;
+        const float x2 = box.x + box.w * 0.44f, y2 = box.y + box.h * 0.72f;
+        const float x3 = box.x + box.w * 0.78f, y3 = box.y + box.h * 0.30f;
+        const float len1 = std::hypot(x2 - x1, y2 - y1);
+        const float len2 = std::hypot(x3 - x2, y3 - y2);
+        const float strokeT = Clampf((ckT - 0.15f) / 0.85f, 0.f, 1.f);
+        const float lead = strokeT * (len1 + len2);
+        const float sw = 1.8f;
+        if (lead > 0.f) {
+            if (lead <= len1) {
+                const float t = lead / len1;
+                dl.Line(Point(x1, y1), Point(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t), sw, mark);
+            } else {
+                dl.Line(Point(x1, y1), Point(x2, y2), sw, mark);
+                const float t = Clampf((lead - len1) / len2, 0.f, 1.f);
+                dl.Line(Point(x2, y2), Point(x2 + (x3 - x2) * t, y2 + (y3 - y2) * t), sw, mark);
+            }
+        }
     }
 
     if (!label_.empty()) {
