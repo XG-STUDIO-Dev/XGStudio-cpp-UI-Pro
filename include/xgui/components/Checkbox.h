@@ -29,11 +29,14 @@ public:
 
     Size Measure(const Size& available, Renderer* renderer) override;
     void Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) override;
+    // 虚拟列表里按行复用一个复选框原型时，用显式进度绘制勾选动画。
+    void PaintProgress(Renderer& renderer, DrawList& dl, const StyleSnapshot& style, float progress);
     void OnStyleChanged() override;
     bool Tick(float dt) override;
 
 private:
     void Toggle();
+    void PaintBox(Renderer& renderer, DrawList& dl, const StyleSnapshot& style, float progress, bool indeterminate);
 
     std::wstring label_;
     TextSpec spec_;

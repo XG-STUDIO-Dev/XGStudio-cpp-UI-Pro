@@ -15,6 +15,7 @@ void Checkbox::SetChecked(bool on) {
     SetStateBit(ControlState::Checked, on);
     if (on) indeterminate_ = false;
     checkM_.Set(on ? 1.f : 0.f, 0.16f, curves::decelerateMin);
+    Invalidate();
 }
 
 bool Checkbox::Tick(float dt) { return checkM_.Tick(dt); }
@@ -76,12 +77,19 @@ Size Checkbox::Measure(const Size& available, Renderer* renderer) {
 }
 
 void Checkbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& style) {
+    PaintBox(renderer, dl, style, checkM_.Value(), indeterminate_);
+}
+
+void Checkbox::PaintProgress(Renderer& renderer, DrawList& dl, const StyleSnapshot& style, float progress) {
+    PaintBox(renderer, dl, style, Clampf(progress, 0.f, 1.f), false);
+}
+
+void Checkbox::PaintBox(Renderer& renderer, DrawList& dl, const StyleSnapshot& style, float progress, bool indeterminate) {
     (void)style;
     if (rect_.Empty()) return;
 
     bool dis = HasState(ControlState::Disabled);
-    bool on = HasState(ControlState::Checked) || indeterminate_;
-    float ckT = indeterminate_ ? 1.f : checkM_.Value();
+    float ckT = Clampf(progress, 0.f, 1.f);
 
     Rect box(rect_.x, rect_.y + (rect_.h - boxSize_) * 0.5f, boxSize_, boxSize_);
     float r = EffectiveRadius(radius_, box.w, box.h);
@@ -99,9 +107,11 @@ void Checkbox::Paint(Renderer& renderer, DrawList& dl, const StyleSnapshot& styl
     dl.StrokeRound(box, r, 1.f, bd);
 
     const Color mark = checkColor_.WithAlpha(checkColor_.a * (dis ? 0.45f : ckT));
-    if (indeterminate_) {
-        float cy = box.y + box.h * 0.5f;
-        dl.Line(Point(box.x + box.w * 0.26f, cy), Point(box.x + box.w * 0.74f, cy), 2.f, mark);
+    if (indeterminate) {
+        if (ckT > 0.01f) {
+            float cy = box.y + box.h * 0.5f;
+            dl.Line(Point(box.x + box.w * 0.26f, cy), Point(box.x + box.w * 0.74f, cy), 2.f, mark);
+        }
     } else if (ckT > 0.01f) {
         float x1 = box.x + box.w * 0.24f, y1 = box.y + box.h * 0.52f;
         float x2 = box.x + box.w * 0.44f, y2 = box.y + box.h * 0.72f;
