@@ -38,8 +38,23 @@ ComboBox / Menu 采用贴附式浮层。
 
 ## 构建
 
-要求 Visual Studio 2022（MSVC 19.4x）、CMake 3.20+、Windows 10/11。
+要求 Windows 10/11、Visual Studio 2022（MSVC 19.4x）和 CMake 3.20+（使用预设需 3.25+）。
 不需要 vcpkg，全部是系统库（`d3d11 dxgi dxguid dwrite dcomp dwmapi windowscodecs imm32`）。
+
+### 直接用 Visual Studio 打开
+
+安装「使用 C++ 的桌面开发」工作负载，勾选「适用于 Windows 的 C++ CMake 工具」。
+双击根目录的 [XGStudio-cpp-UI-Pro.sln](XGStudio-cpp-UI-Pro.sln)，选择 `Debug | x64`
+或 `Release | x64`，按 **F5** 构建并启动组件画廊。首次打开前无需手动运行 CMake。
+
+根解决方案用一个只读的 Makefile 项目调用下方的 CMake 预设。源码可直接编辑，构建目标在
+`CMakeLists.txt` 中维护。要单独调试 `XGUIDemo` 或自检工具，可在构建后打开
+`.build-vs-debug` 或 `.build-vs-release` 下同名的 `.sln`，右键目标并设为启动项目。
+
+`Source Files` 和 `Header Files` 按模块分组，`comp` 对应 `components`，`d3d` 对应渲染核心。
+新增、移动或删除源码后，在根目录运行 `.\tools\update-vs-filters.ps1` 并重新加载项目即可刷新分组。
+
+### 命令行构建
 
 ```powershell
 cmake --preset vs2022-release
