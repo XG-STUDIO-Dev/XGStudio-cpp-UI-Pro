@@ -101,7 +101,7 @@ void Checkbox::PaintBox(Renderer& renderer, DrawList& dl, const StyleSnapshot& s
     if (!dis && ckT > 0.f) bd = bd.Mix(boxBgChecked_, Clampf(ckT / 0.45f, 0.f, 1.f));
 
     if (bg.a > 0.f) dl.FillRound(box, r, bg);
-    if (!dis && !indeterminate && ckT > 0.001f) {
+    if (!dis && ckT > 0.001f) {
         float grow = Clampf(ckT / 0.55f, 0.f, 1.f);
         grow = 1.f - (1.f - grow) * (1.f - grow);
         float inset = box.w * 0.30f * (1.f - grow);
