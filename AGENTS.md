@@ -12,6 +12,7 @@
 ## 技术概况
 
 - 渲染核心使用 Direct3D 11、HLSL、DirectWrite 和 DirectComposition。
+- `FileDeck` `linux-edition` 的第三方快照附带 Qt 6 / QPainter 后端（`src/linux/RendererLinux.cpp`）：保持 `Renderer` / `DrawList` API 一致，绘制到 `QImage`，窗口与输入由 Qt 托管；修改该后端时不要在核心代码里写死 Windows 类型。
 - 圆角、描边、阴影等图形主要通过 SDF 和实例批处理绘制。
 - 文本由 DirectWrite 排版，并烘焙到字形图集。
 - 支持窗口渲染和离屏渲染。
@@ -24,6 +25,7 @@
 - `include/xgui/`：公开头文件。
 - `src/`：核心渲染、主题、布局和控件实现。
 - `src/d3d/`：D3D11/HLSL 渲染核心。
+- `src/linux/`：Linux/Qt 6 后端（仅 FileDeck `linux-edition` 快照包含）。
 - `src/components/`：各类 UI 控件。
 - `packs/fluent2/`：Fluent 2 主题预设。
 - `demo/`：演示程序和组件画廊。

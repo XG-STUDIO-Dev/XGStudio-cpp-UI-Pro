@@ -1,5 +1,7 @@
 # XGStudio-cpp-UI-Pro 设计文档（PLAN）
 
+> 本文保留早期设计决策与 D2D 时代记录；当前 Windows 实现为 D3D11 + HLSL 渲染核心，Linux（FileDeck `linux-edition` 快照）使用 Qt 6 / QPainter 后端，现状见 `README.md` 与 `docs/plan/README.md`。
+
 > 这份文档就是项目的"记忆"。上下文丢了就靠它恢复：所有已拍板的决策、接口约定、当前进度和已知坑都在这里。
 
 ## 1. 定位

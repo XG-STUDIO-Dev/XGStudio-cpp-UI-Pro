@@ -1,9 +1,12 @@
 # XGStudio-cpp-UI-Pro
 
-Windows 桌面 UI 控件库。渲染核心是自研 **D3D11 + HLSL** 管线：圆角 / 描边 / 阴影走 SDF，
+桌面 UI 控件库。主线面向 Windows 10/11，渲染核心是自研 **D3D11 + HLSL** 管线：圆角 / 描边 / 阴影走 SDF，
 形状与文本走实例批处理，文字进字形图集；文本排版与光栅化仍用 DirectWrite（灰度抗锯齿 +
 gamma 修正，方案参考 `lhecker/dwrite-hlsl`），绘制层不经过 Direct2D。窗口接
 DirectComposition 合成交换链（per-pixel alpha），也支持完全离屏渲染。
+
+`FileDeck` 的 `linux-edition` 分支附带同一套控件与 `Renderer` / `DrawList` 接口的 Linux/Qt 6 后端快照
+（`src/linux/RendererLinux.cpp`，QPainter 绘制到 `QImage`），见下方「Linux / Qt 6 后端」。
 
 不依赖 WinUI / XAML，核心零设计默认，预设包提供 Microsoft Fluent 2 一套设计语言。
 
@@ -36,7 +39,7 @@ ComboBox / Menu 采用贴附式浮层。
 | 布局 | **Panel** 父子布局地基 + StackPanel / Grid（Pixel / Auto / Star + 跨行跨列）/ WrapPanel / Canvas / Viewbox / MasonryPanel / FlexPanel |
 | 材质 | Mica / MicaAlt 烘焙 + Acrylic 快照，深浅两套，SDF 自绘阴影 |
 
-## 构建
+## 构建（Windows 主线）
 
 要求 Windows 10/11、Visual Studio 2022（MSVC 19.4x）和 CMake 3.20+（使用预设需 3.25+）。
 不需要 vcpkg，全部是系统库（`d3d11 dxgi dxguid dwrite dcomp dwmapi windowscodecs imm32`）。
@@ -91,6 +94,15 @@ cmake --install .build-vs-release --config Release --prefix .\package
 
 选项：`XGUI_BUILD_SHARED` / `XGUI_BUILD_DEMO` / `XGUI_STATIC_RUNTIME`（`/MT`）/
 `XGUI_FLUENT_ICON_DIR`。
+
+### Linux / Qt 6 后端
+
+`FileDeck` `linux-edition` 的 `third_party` 快照在保持 `Renderer` / `DrawList` 公共 API 与 Fluent 2
+控件不变的前提下，增加了 Qt 6 后端 `src/linux/RendererLinux.cpp`：通过 QPainter 把同一套绘制命令
+输出到 `QImage`，窗口、输入法、剪贴板、拖放与高分屏由 Qt 6（Core / Gui / Widgets / Svg）托管，
+不依赖 D3D11 / DirectWrite / DirectComposition。该后端由宿主 FileDeck 的 Linux CMake 单独裁剪编译，
+不通过本仓库的 Windows 预设构建；Linux 构建、安装与测试见 FileDeck `linux-edition` 的
+`docs/LINUX.md`。
 
 **图标字体是可选的**。官方字体不在仓库里，构建时从
 [`fluentui-system-icons`](https://github.com/microsoft/fluentui-system-icons) 拷常规 / 填充两套
@@ -178,6 +190,7 @@ include/xgui/            公开头：Renderer / DrawList / Control / Theme / Sty
 include/xgui/components/ 各控件头
 include/xgui/Materials/  Mica / MicaAlt / Acrylic 的输入与配方
 src/d3d/RenderCore.*     D3D11 渲染核心：设备、管线、HLSL（SDF / 实例批处理 / 字形图集）
+src/linux/RendererLinux.cpp  Linux/Qt 6 后端（FileDeck linux-edition 快照）：QPainter 绘制到 QImage
 src/                     命令执行、文本、阴影、主题、配色、缓动、图标表
 src/components/          控件实现，一个控件一个编译单元
 src/Materials/           Mica / MicaAlt / Acrylic 的烘焙

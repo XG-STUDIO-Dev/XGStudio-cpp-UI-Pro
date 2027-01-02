@@ -24,7 +24,7 @@
 | 能力 | 位置 | 说明 |
 | --- | --- | --- |
 | 绘制命令层 | `DrawList` | FillRect / FillRound / StrokeRound / Shadow / Text / Line / Circle / PushClip(Round) / PushLayer / PushTransform / PushTranslate / PushRotate / Underline / Bitmap |
-| 渲染器 | `Renderer` / `RenderCore` | D3D11 + HLSL + DComp，脏区重绘、SDF 实例批处理、字形图集、变换栈 |
+| 渲染器 | `Renderer` / `RenderCore` | Windows：D3D11 + HLSL + DComp，脏区重绘、SDF 实例批处理、字形图集、变换栈；Linux（FileDeck `linux-edition` 快照）：`RendererLinux` + Qt 6 QPainter 到 `QImage`，复用同一套 `DrawList` 命令 |
 | 主题 / 令牌 | `Theme` / `packs/fluent2` | Fluent 2 token，可换主题、可派生强调色 |
 | 动效 | `Motion` / `Easing` | `CubicBezier` 真解，Fluent 曲线族已就位；浮层可单独设时长与曲线 |
 | 浮层 | `Popup` / `PopupHost` | 锚点定位、翻转、覆盖式、滑入/绕中线展开、点击外关闭、Esc、滚轮转发、退场动画 |

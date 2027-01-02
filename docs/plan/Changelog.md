@@ -2,6 +2,7 @@
 
 | 日期 | 变更 |
 | --- | --- |
+| 2027-01-02 | 文档：补充 Linux/Qt 6 QPainter 后端说明（FileDeck `linux-edition` 快照）；同步 v0.2.0 发布记录与截图到 FileDeck `third_party` 副本。 |
 | 2027-01-01 | **发布 V0.2.0**：渲染核心切到 D3D11 + HLSL（SDF / 实例批处理 / 字形图集，构建期预编译 shader），移除 Direct2D 与 MD3；集合控件补上 GridView 与 TreeView（含同级拖拽重排）；新增 VS2022 解决方案、CMake Preset、CTest 与安装导出；完成复选框与滚动条 Fluent 动画、文本缓存分批淘汰等修复；自检纳入 13 项 CTest。 |
 | 2026-12-30 | 性能：`Renderer` 文本缓存改为帧末分批 LRU 淘汰（4096 上限、每批约 256 条），句柄单调递增不复用，`TextEpoch()` 改为淘汰时自增；`Input` 补 epoch 校验，避免长列表滚动时清空全部文本布局造成 58–76 ms Draw 尖峰；新增 `XGUITextCacheCheck`。 |
 | 2026-12-27 | 集合视图与工程流程：新增 `GridView`（固定单元格、行级虚拟化、实例复用、选择与键盘导航）和 `TreeView`（扁平节点模型、展开折叠、缩进连接线、可视区绘制、选择与键盘导航）；`TreeView` 增加可选的同级拖拽重排，并新增 `XGUIGridViewCheck` / `XGUITreeViewCheck`。加入 VS2022 CMake Preset、CTest 注册和 `XGUI::xgui` / `XGUI::fluent2` 安装导出配置。 |

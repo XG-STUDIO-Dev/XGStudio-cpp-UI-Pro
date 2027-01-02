@@ -58,7 +58,8 @@ ComboBox（下拉列表）、MenuFlyout（`Menu`）、Flyout/Popup（`Popover`�
 Esc 关闭、键盘不外泄、从 owner 继承 theme。阴影走 `Popup::PaintCard()` 自绘 12 层投影。
 
 当前阴影由 D3D11/HLSL 渲染核心中的 SDF 实例管线绘制，浮层使用多层圆角 SDF
-投影，不依赖 Direct2D 的 Shadow effect。
+投影，不依赖 Direct2D 的 Shadow effect。Linux/Qt 6 后端（FileDeck `linux-edition`
+快照）通过 QPainter 按相同 `DrawList` 命令绘制。
 
 ## D. 结构与导航（8）
 

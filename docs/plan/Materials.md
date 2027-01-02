@@ -1,5 +1,7 @@
 # 材质：Mica 与 Acrylic
 
+> 本文保留 D2D 时代的材质实现记录；当前 Windows 实现走 D3D11 + HLSL（`src/d3d/`），Linux（FileDeck `linux-edition` 快照）由 `src/linux/RendererLinux.cpp` 用 QPainter 近似实现。
+
 > 对应清单第 58–60 项。本文只讲这两块，因为 solid 已经是控件现状、smoke 已经是
 > `Popup::Scrim()` 那道遮罩，两者不进材质系统。
 
