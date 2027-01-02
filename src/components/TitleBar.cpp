@@ -7,13 +7,11 @@
 
 #include "Support.h"
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "xgui/Platform.h"
+#endif
 
 namespace xgui {
 
@@ -238,6 +236,7 @@ Rect TitleBar::DamageBounds(const Renderer&) const {
 }
 
 bool AppWindowTitleBar::ExtendIntoTitleBar(void* hwnd) {
+#ifdef _WIN32
     HWND w = (HWND)hwnd;
     if (!w) return false;
     LONG_PTR style = GetWindowLongPtrW(w, GWL_STYLE);
@@ -257,9 +256,14 @@ bool AppWindowTitleBar::ExtendIntoTitleBar(void* hwnd) {
         }
     }
     return true;
+#else
+    (void)hwnd;
+    return false;
+#endif
 }
 
 bool AppWindowTitleBar::HandleNcCalcSize(void* hwnd, int wParam, void* lParam, bool customFrame) {
+#ifdef _WIN32
     if (!customFrame || wParam != TRUE || !lParam) return false;
     HWND w = (HWND)hwnd;
     auto* params = (NCCALCSIZE_PARAMS*)lParam;
@@ -286,6 +290,11 @@ bool AppWindowTitleBar::HandleNcCalcSize(void* hwnd, int wParam, void* lParam, b
         params->rgrc[0].bottom -= b;
     }
     return true;
+#else
+    (void)hwnd; (void)wParam; (void)lParam;
+    (void)customFrame;
+    return false;
+#endif
 }
 
 }

@@ -5,8 +5,7 @@
 gamma 修正，方案参考 `lhecker/dwrite-hlsl`），绘制层不经过 Direct2D。窗口接
 DirectComposition 合成交换链（per-pixel alpha），也支持完全离屏渲染。
 
-`FileDeck` 的 `linux-edition` 分支附带同一套控件与 `Renderer` / `DrawList` 接口的 Linux/Qt 6 后端快照
-（`src/linux/RendererLinux.cpp`，QPainter 绘制到 `QImage`），见下方「Linux / Qt 6 后端」。
+仓库同时包含 Linux/Qt 6 后端源码 `src/linux/RendererLinux.cpp`（QPainter 绘制到 `QImage`），与 Windows 后端保持同一套 `Renderer` / `DrawList` 接口；Windows 预设不编译该文件，Linux 由 FileDeck `linux-edition` 的 CMake 编译，见下方「Linux / Qt 6 后端」。
 
 不依赖 WinUI / XAML，核心零设计默认，预设包提供 Microsoft Fluent 2 一套设计语言。
 
@@ -97,12 +96,12 @@ cmake --install .build-vs-release --config Release --prefix .\package
 
 ### Linux / Qt 6 后端
 
-`FileDeck` `linux-edition` 的 `third_party` 快照在保持 `Renderer` / `DrawList` 公共 API 与 Fluent 2
-控件不变的前提下，增加了 Qt 6 后端 `src/linux/RendererLinux.cpp`：通过 QPainter 把同一套绘制命令
-输出到 `QImage`，窗口、输入法、剪贴板、拖放与高分屏由 Qt 6（Core / Gui / Widgets / Svg）托管，
-不依赖 D3D11 / DirectWrite / DirectComposition。该后端由宿主 FileDeck 的 Linux CMake 单独裁剪编译，
-不通过本仓库的 Windows 预设构建；Linux 构建、安装与测试见 FileDeck `linux-edition` 的
-`docs/LINUX.md`。
+仓库包含 Qt 6 后端 `src/linux/RendererLinux.cpp`：在保持 `Renderer` / `DrawList` 公共 API 与 Fluent 2
+控件不变的前提下，通过 QPainter 把同一套绘制命令输出到 `QImage`，窗口、输入法、剪贴板、拖放与
+高分屏由 Qt 6（Core / Gui / Widgets / Svg）托管，不依赖 D3D11 / DirectWrite / DirectComposition。
+`include/xgui/Platform.h` 提供跨平台文本编码、剪贴板与修饰键抽象，Windows 实现位于
+`src/platform/PlatformWindows.cpp`。该后端不通过本仓库的 Windows 预设构建；Linux 构建、安装与测试
+见 FileDeck `linux-edition` 的 `docs/LINUX.md`。
 
 **图标字体是可选的**。官方字体不在仓库里，构建时从
 [`fluentui-system-icons`](https://github.com/microsoft/fluentui-system-icons) 拷常规 / 填充两套
@@ -190,7 +189,8 @@ include/xgui/            公开头：Renderer / DrawList / Control / Theme / Sty
 include/xgui/components/ 各控件头
 include/xgui/Materials/  Mica / MicaAlt / Acrylic 的输入与配方
 src/d3d/RenderCore.*     D3D11 渲染核心：设备、管线、HLSL（SDF / 实例批处理 / 字形图集）
-src/linux/RendererLinux.cpp  Linux/Qt 6 后端（FileDeck linux-edition 快照）：QPainter 绘制到 QImage
+src/linux/RendererLinux.cpp  Linux/Qt 6 后端：QPainter 绘制到 QImage（Windows 构建不编译）
+src/platform/PlatformWindows.cpp  Windows 平台抽象：剪贴板、修饰键与文本编码
 src/                     命令执行、文本、阴影、主题、配色、缓动、图标表
 src/components/          控件实现，一个控件一个编译单元
 src/Materials/           Mica / MicaAlt / Acrylic 的烘焙

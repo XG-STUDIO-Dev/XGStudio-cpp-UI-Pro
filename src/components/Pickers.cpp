@@ -7,7 +7,7 @@
 
 #include "Support.h"
 
-#include <windows.h>
+#include "xgui/Platform.h"
 
 #include <algorithm>
 #include <cwchar>

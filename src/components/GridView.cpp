@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "xgui/components/GridView.h"
+#include "xgui/Platform.h"
 
 #include "xgui/Renderer.h"
 #include "xgui/components/ScrollView.h"
@@ -318,8 +319,8 @@ void GridView::SetSelection(int index, bool toggle, bool range) {
 void GridView::OnPointerDown(const Point& p) {
     const int index = IndexAt(p);
     if (index >= 0) {
-        const bool toggle = multiSelect_ && (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-        const bool range = multiSelect_ && (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+        const bool toggle = multiSelect_ && CtrlDown() != 0;
+        const bool range = multiSelect_ && ShiftDown() != 0;
         SetSelection(index, toggle, range);
     }
     if (Control* item = HitChild(p)) {
@@ -399,7 +400,7 @@ void GridView::OnKeyDown(int vk) {
     default: return;
     }
     next = (std::max)(0, (std::min)(next, count_ - 1));
-    const bool range = multiSelect_ && (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool range = multiSelect_ && ShiftDown() != 0;
     SetSelection(next, false, range);
     ScrollToIndex(next);
 }

@@ -9,10 +9,10 @@
 #include "xgui/Materials/Material.h"
 #include "xgui/ShadowTypes.h"
 
+#ifdef _WIN32
 #include <dwrite.h>
 #include <wincodec.h>
 #include <wrl/client.h>
-
 #include <cstdint>
 #include <list>
 #include <memory>
@@ -21,11 +21,20 @@
 #include <vector>
 
 struct IDXGISwapChain1;
+#else
+#include <QImage>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+#endif
 
 namespace xgui {
 
+#ifdef _WIN32
 struct RenderCore;
 struct Inst;
+#endif
 
 struct TextSpec {
     std::wstring family = L"Microsoft YaHei UI";
@@ -46,21 +55,36 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
+#ifdef _WIN32
     bool InitWindow(HWND hwnd, bool useComp = true);
+#else
+    bool InitWindow(void* native = nullptr, bool useComp = true);
+#endif
     bool InitOffscreen(int pixelW, int pixelH, float dpi = 96.f);
 
     void Resize(int pixelW, int pixelH, float dpi);
     bool Ready() const;
 
+#ifdef _WIN32
     float Dpi() const { return dpi_; }
     float Scale() const { return dpi_ / 96.f; }  // DIP → 物理像素
     Size PixelSize() const { return Size{ (float)pxW_, (float)pxH_ }; }
     Rect ClientRect() const { return Rect(0.f, 0.f, pxW_ / Scale(), pxH_ / Scale()); }
+#else
+    float Dpi() const;
+    float Scale() const;
+    Size PixelSize() const;
+    Rect ClientRect() const;
+#endif
 
     uint32_t AddText(const std::wstring& text, const TextSpec& spec, float maxWidth = 1e6f);
     bool HasFontFamily(const wchar_t* family) const;
     bool LoadFontFile(const std::wstring& path);
+#ifdef _WIN32
     const std::wstring& LoadedFontFamily() const { return privateFamily_; }
+#else
+    const std::wstring& LoadedFontFamily() const;
+#endif
     const std::wstring& FamilyOfFile(const std::wstring& path) const;
     bool IsPrivateFamily(const std::wstring& family) const;
     uint32_t AddShadow(const ShadowSpec& spec);
@@ -70,9 +94,17 @@ public:
     const MaterialSpec* MaterialOf(uint32_t id) const;
 
     void SetBackdrop(uint32_t material);
+#ifdef _WIN32
     uint32_t Backdrop() const { return backdrop_; }
+#else
+    uint32_t Backdrop() const;
+#endif
     void SetBackdropActive(bool active);
+#ifdef _WIN32
     bool BackdropActive() const { return backdropActive_; }
+#else
+    bool BackdropActive() const;
+#endif
     void InvalidateMaterials();
 
     uint32_t AddImageFile(const std::wstring& path);
@@ -81,10 +113,14 @@ public:
     // 该阴影规格需要外扩多少才能画全（3σ + 偏移 + 余量）。脏区必须用上它。
     float ShadowPad(uint32_t spec) const;
     Rect TextBounds(uint32_t handle) const;
+#ifdef _WIN32
     // 文本句柄的"代"。文本缓存分批淘汰时自增，被淘汰的旧句柄不再有效；
     // 缓存过句柄的控件必须比对这个数，变了就把自己的句柄全丢掉重建。
     // 淘汰只在帧末发生（或超过硬上限时），同帧已加入 DrawList 的句柄不会被回收。
     uint32_t TextEpoch() const { return textEpoch_; }
+#else
+    uint32_t TextEpoch() const;
+#endif
     // 文本布局里第 index 个字符左侧的 x（相对布局原点，DIP）。index 落在末尾时给最后一个字符的右侧。
     // 输入框的 caret、选区、鼠标定位都靠这两个，不用自己猜字宽。
     float TextCaretX(uint32_t handle, int index) const;
@@ -95,10 +131,17 @@ public:
     void InvalidateAll();
 
     bool SavePng(const wchar_t* path);
+#ifdef _WIN32
     bool ReadPixels(std::vector<uint8_t>* bgra, int* outW, int* outH);
     bool ReadBackBuffer(uint32_t index, std::vector<uint8_t>* bgra);
     UINT BackBufferCount() const;
     void SetVerifyPresent(bool on) { verifyPresent_ = on; }
+#else
+    bool ReadPixels(std::vector<uint8_t>* bgra, int* outW, int* outH) const;
+    bool ReadBackBuffer(uint32_t index, std::vector<uint8_t>* bgra) const;
+    uint32_t BackBufferCount() const;
+    void SetVerifyPresent(bool on);
+#endif
 
     struct Stats {
         uint32_t drawCalls = 0;  // 提交的绘制命令数
@@ -116,7 +159,14 @@ public:
     const Stats& GetStats() const { return stats_; }
     void ResetFrameStats();
 
+#ifndef _WIN32
+    // Linux host integration: the renderer draws into this image.
+    const QImage& Image() const;
+    struct Impl;
+#endif
+
 private:
+#ifdef _WIN32
     IDWriteTextLayout* LayoutOf(uint32_t handle) const;
     IDWriteTextFormat* Format(const TextSpec& spec);
     void EvictTextBatch(bool protectCurrentFrame);
@@ -196,6 +246,10 @@ private:
     bool verifyPresent_ = false;
 
     Stats stats_;
+#else
+    std::unique_ptr<Impl> impl_;
+    Stats stats_;
+#endif
 };
 
 }

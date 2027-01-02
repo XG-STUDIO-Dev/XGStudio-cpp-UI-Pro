@@ -3,8 +3,10 @@
 
 #pragma once
 
+#ifdef _WIN32
 #include <windows.h>
 #include <d2d1.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -90,7 +92,9 @@ struct Rect {
     Rect WithHeight(float nh) const { return Rect(x, y, w, nh); }
     Rect WithWidth(float nw) const { return Rect(x, y, nw, h); }
 
+#ifdef _WIN32
     D2D1_RECT_F D2D() const { return D2D1::RectF(x, y, x + w, y + h); }
+#endif
 };
 
 struct Color {
@@ -128,7 +132,9 @@ struct Color {
         return (q(a) << 24) | (q(r) << 16) | (q(g) << 8) | q(b);
     }
 
+#ifdef _WIN32
     D2D1_COLOR_F D2D() const { return D2D1::ColorF(r, g, b, a); }
+#endif
 };
 
 inline float Clampf(float v, float lo, float hi) {

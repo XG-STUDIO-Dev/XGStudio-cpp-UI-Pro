@@ -71,6 +71,7 @@ set(XGUI_SOURCES
     src/Control.cpp
     src/Panel.cpp
     src/IconSet.cpp
+src/platform/PlatformWindows.cpp
     src/Palette.cpp
     src/Typography.cpp
     # M3 地基组件

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include "xgui/Platform.h"
 #include <vector>
 
 namespace xgui {

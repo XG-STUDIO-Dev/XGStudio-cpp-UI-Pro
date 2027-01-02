@@ -3,7 +3,7 @@
 
 #include "xgui/components/Input.h"
 
-#include <windows.h>
+#include "xgui/Platform.h"
 
 #include <algorithm>
 #include <cwctype>
@@ -20,35 +20,6 @@ bool IsWordChar(wchar_t c) {
     return std::iswalnum(c) != 0;
 }
 
-bool CtrlDown() { return (GetKeyState(VK_CONTROL) & 0x8000) != 0; }
-bool ShiftDown() { return (GetKeyState(VK_SHIFT) & 0x8000) != 0; }
-
-std::wstring ClipboardRead() {
-    std::wstring out;
-    if (!OpenClipboard(nullptr)) return out;
-    if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) {
-        if (const wchar_t* p = (const wchar_t*)GlobalLock(h)) {
-            out.assign(p);
-            GlobalUnlock(h);
-        }
-    }
-    CloseClipboard();
-    return out;
-}
-
-void ClipboardWrite(const std::wstring& s) {
-    if (!OpenClipboard(nullptr)) return;
-    EmptyClipboard();
-    size_t bytes = (s.size() + 1) * sizeof(wchar_t);
-    if (HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, bytes)) {
-        if (void* p = GlobalLock(g)) {
-            memcpy(p, s.c_str(), bytes);
-            GlobalUnlock(g);
-            SetClipboardData(CF_UNICODETEXT, g);  // 交出去后不能再动 g
-        }
-    }
-    CloseClipboard();
-}
 
 }
 
@@ -189,7 +160,7 @@ void Input::MoveCaretBy(int delta, bool extend, bool byWord) {
 void Input::CopyToClipboard(bool cut) {
     if (!HasSelection()) return;
     int a = SelStart(), b = SelEnd();
-    ClipboardWrite(text_.substr((size_t)a, (size_t)(b - a)));
+    xgui::SetClipboardText(text_.substr((size_t)a, (size_t)(b - a)));
     if (cut) {
         DeleteSelection();
         NotifyChange();
@@ -197,7 +168,7 @@ void Input::CopyToClipboard(bool cut) {
 }
 
 void Input::PasteFromClipboard() {
-    std::wstring s = ClipboardRead();
+    std::wstring s = xgui::ClipboardText();
     if (s.empty()) return;
     for (wchar_t& c : s)
         if (c == L'\r' || c == L'\n' || c == L'\t') c = L' ';
@@ -348,8 +319,8 @@ void Input::OnPointerUp(const Point&) {
 
 void Input::OnKeyDown(int vk) {
     if (HasState(ControlState::Disabled)) return;
-    bool ctrl = CtrlDown();
-    bool shift = ShiftDown();
+    bool ctrl = xgui::CtrlDown();
+    bool shift = xgui::ShiftDown();
 
     switch (vk) {
     case VK_LEFT:  MoveCaretBy(-1, shift, ctrl); return;

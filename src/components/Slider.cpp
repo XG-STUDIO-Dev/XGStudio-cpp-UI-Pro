@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "xgui/components/Slider.h"
+#include "xgui/Platform.h"
 
 namespace xgui {
 
@@ -80,7 +81,7 @@ void Slider::OnPointerUp(const Point& p) {
 
 void Slider::OnKeyDown(int vk) {
     if (HasState(ControlState::Disabled)) return;
-    float step = (GetKeyState(VK_SHIFT) & 0x8000) ? 0.1f : 0.01f;
+    float step = ShiftDown() ? 0.1f : 0.01f;
     float before = value_;
     if (vk == VK_LEFT) SetValue(value_ - step);
     else if (vk == VK_RIGHT) SetValue(value_ + step);

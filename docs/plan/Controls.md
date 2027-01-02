@@ -118,15 +118,15 @@
 
 | # | 控件 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 58 | Acrylic | 待做 | 见 `Materials.md` |
-| 59 | SystemBackdrops | 待做 | Mica / Mica Alt 烘焙，见 `Materials.md` |
-| 60 | SystemBackdropElement | 待做 | 控件区域内嵌背景材质（`Op::Backdrop`） |
+| 58 | Acrylic | 完成 | `Acrylic` / `Renderer::BakeAcrylic`，见 `Materials.md`；支持实时背景快照与 `Popup` 材质底 |
+| 59 | SystemBackdrops | 完成 | `Mica` / `MicaAlt` 烘焙 + `Renderer::SetBackdrop`，见 `Materials.md` |
+| 60 | SystemBackdropElement | 完成 | `DrawList::Backdrop` / `Op::Backdrop`；控件区域内嵌 Acrylic/Mica 材质底 |
 | 61 | RadialGradientBrush | 待做 | 径向渐变（需要 `DrawList` 支持渐变资源） |
-| 62 | ThemeShadow | 待做 | 按层级自动投影（Elevation 已有一半） |
+| 62 | ThemeShadow | 部分 | `Elevation` 已提供 key / ambient 双层阴影与 `ElevationOnSurface`；按层级自动投影未做 |
 | 63 | Composition | 待做 | 组合动画基础（缩放/位移/旋转/透明度） |
 | 64 | ImplicitTransition | 待做 | 属性变化自动补间（位移/尺寸/颜色） |
 | 65 | PageTransition | 待做 | 页面切换（滑动/淡入/交叉淡入） |
-| 66 | EasingFunction | 部分 | `CubicBezier` 已有，补 Spring / Back / Bounce |
+| 66 | EasingFunction | 部分 | `CubicBezier` 与 Fluent 曲线、`Motion`、`Spring` 已有，补 Back / Bounce 等曲线 |
 | 67 | ParallaxView | 待做 | 滚动视差 |
 
 ## 组 I · 集合与视图（68–79）
@@ -164,6 +164,6 @@
 
 ## 统计
 
-- 完成：1–15、17–27、33–41、43、44–47、50、52、82（含 16 已移除）
-- 部分：28、29、31、32、42、56、57、66、68、69、70、75、83、84、86
-- 待做：30、48、49、51、53–55、58–65、67、71–74、76–81、85
+- 完成：1–15、17–27、33–41、43、44–47、50、52、58–60、82（含 16 已移除）
+- 部分：28、29、31、32、42、56、57、62、66、68、69、70、75、83、84、86
+- 待做：30、48、49、51、53–55、61、63–65、67、71–74、76–81、85

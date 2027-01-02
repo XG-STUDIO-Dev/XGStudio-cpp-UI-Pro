@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "xgui/components/TreeView.h"
+#include "xgui/Platform.h"
 
 #include "xgui/Renderer.h"
 #include "xgui/components/ScrollView.h"
@@ -402,8 +403,8 @@ void TreeView::OnPointerDown(const Point& p) {
         return;
     }
 
-    const bool toggle = multiSelect_ && (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-    const bool range = multiSelect_ && (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool toggle = multiSelect_ && CtrlDown() != 0;
+    const bool range = multiSelect_ && ShiftDown() != 0;
     SetSelection(row.id, toggle, range);
     pressedRow_ = rowIndex;
     pressedChevron_ = false;
@@ -540,7 +541,7 @@ void TreeView::OnKeyDown(int vk) {
     default: return;
     }
     next = (std::max)(0, (std::min)(next, (int)visible_.size() - 1));
-    const bool range = multiSelect_ && (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool range = multiSelect_ && ShiftDown() != 0;
     SelectVisibleIndex(next, false, range);
 }
 

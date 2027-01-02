@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "xgui/Theme.h"
+#include "xgui/Platform.h"
+#include <cstring>
 
 #include <algorithm>
 #include <cctype>
@@ -16,11 +18,7 @@ namespace xgui {
 namespace {
 
 std::wstring ToWide(const std::string& s) {
-    if (s.empty()) return std::wstring();
-    int len = ::MultiByteToWideChar(CP_UTF8, 0, s.c_str(), (int)s.size(), nullptr, 0);
-    std::wstring w((size_t)len, L'\0');
-    ::MultiByteToWideChar(CP_UTF8, 0, s.c_str(), (int)s.size(), &w[0], len);
-    return w;
+    return Utf8ToWide(s);
 }
 
 std::string Trim(const std::string& s) {
@@ -541,7 +539,7 @@ bool Theme::LoadXml(const std::string& utf8, std::string* err, bool replace) {
 
 bool Theme::LoadXmlFile(const wchar_t* path, std::string* err) {
     if (!path) return false;
-    std::ifstream file(std::filesystem::path(path), std::ios::binary);
+    std::ifstream file(std::filesystem::path(WideToUtf8(path)), std::ios::binary);
     if (!file) {
         if (err) *err = "无法打开 xml 文件";
         return false;
